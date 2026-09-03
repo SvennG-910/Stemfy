@@ -1,0 +1,582 @@
+/* =====================================
+   VARIABLES STEMFY
+===================================== */
+
+:root {
+    --stemfy-bg: #050b18;
+    --stemfy-bg-dark: #071125;
+    --stemfy-panel: rgba(8, 20, 43, 0.94);
+    --stemfy-input: rgba(14, 39, 79, 0.94);
+
+    --stemfy-blue: #38bdf8;
+    --stemfy-cyan: #22d3ee;
+    --stemfy-teal: #2dd4bf;
+    --stemfy-purple: #818cf8;
+
+    --stemfy-text: #e6f5ff;
+    --stemfy-text-soft: #cbd5e1;
+    --stemfy-text-muted: #94a3b8;
+
+    --stemfy-border: rgba(56, 189, 248, 0.18);
+    --stemfy-border-hover: rgba(56, 189, 248, 0.45);
+
+    --stemfy-radius: 16px;
+}
+
+
+/* =====================================
+   RESET
+===================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Inter, Arial, Helvetica, sans-serif;
+}
+
+
+/* =====================================
+   BODY
+===================================== */
+
+body {
+    min-height: 100vh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+
+    overflow: hidden;
+
+    background:
+        radial-gradient(
+            circle at 20% 20%,
+            rgba(59, 130, 246, 0.16),
+            transparent 25%
+        ),
+
+        radial-gradient(
+            circle at 85% 15%,
+            rgba(45, 212, 191, 0.14),
+            transparent 22%
+        ),
+
+        linear-gradient(
+            135deg,
+            #071125 0%,
+            #08172e 45%,
+            #0f2344 100%
+        );
+
+    color: var(--stemfy-text);
+}
+
+
+/* =====================================
+   FONDO ANIMADO
+===================================== */
+
+#fl-mango {
+    position: fixed;
+
+    inset: 0;
+
+    width: 100vw;
+    height: 100vh;
+
+    pointer-events: none;
+
+    z-index: 1;
+}
+
+
+/* =====================================
+   CONTENEDOR PRINCIPAL
+===================================== */
+
+.upload-container {
+    position: relative;
+
+    z-index: 2;
+
+    width: 100%;
+    max-width: 480px;
+
+    max-height: 92vh;
+
+    overflow-y: auto;
+
+    padding: 24px 28px;
+
+    background: var(--stemfy-panel);
+
+    border: 1px solid var(--stemfy-border);
+
+    border-radius: 20px;
+
+    box-shadow:
+        0 20px 45px rgba(0, 0, 0, 0.35),
+        0 6px 22px rgba(14, 82, 153, 0.16);
+
+    backdrop-filter: blur(14px);
+}
+
+
+/* =====================================
+   SCROLLBAR
+===================================== */
+
+.upload-container {
+    scrollbar-width: thin;
+    scrollbar-color:
+        rgba(56, 189, 248, 0.5)
+        rgba(8, 20, 43, 0.3);
+}
+
+
+.upload-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+
+.upload-container::-webkit-scrollbar-track {
+    background: rgba(8, 20, 43, 0.35);
+
+    border-radius: 10px;
+}
+
+
+.upload-container::-webkit-scrollbar-thumb {
+    background: rgba(56, 189, 248, 0.45);
+
+    border-radius: 10px;
+}
+
+
+.upload-container::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.75);
+}
+
+
+/* =====================================
+   DECORACIÓN SUPERIOR
+===================================== */
+
+.upload-container::before {
+    content: "";
+
+    display: block;
+
+    width: 52px;
+    height: 4px;
+
+    margin-bottom: 18px;
+
+    border-radius: 999px;
+
+    background:
+        linear-gradient(
+            90deg,
+            var(--stemfy-cyan),
+            var(--stemfy-blue),
+            var(--stemfy-purple)
+        );
+}
+
+
+/* =====================================
+   TÍTULO
+===================================== */
+
+.upload-container h1 {
+    font-size: 32px;
+
+    margin-bottom: 8px;
+
+    color: #a5f3fc;
+
+    letter-spacing: -0.5px;
+}
+
+
+/* =====================================
+   TEXTO
+===================================== */
+
+.upload-container p {
+    color: var(--stemfy-text-soft);
+
+    margin-bottom: 18px;
+
+    line-height: 1.5;
+}
+
+
+/* =====================================
+   GRUPOS DEL FORMULARIO
+===================================== */
+
+.form-group {
+    margin-bottom: 14px;
+}
+
+
+.form-group label {
+    display: block;
+
+    margin-bottom: 5px;
+
+    color: #9fd8f1;
+
+    font-size: 13px;
+
+    font-weight: 600;
+}
+
+
+/* =====================================
+   INPUTS
+===================================== */
+
+.upload-container input,
+.upload-container select,
+.upload-container textarea {
+    width: 100%;
+
+    box-sizing: border-box;
+
+    font-size: 14px;
+}
+
+
+/* =====================================
+   CAMPOS PRINCIPALES
+===================================== */
+
+#titulo,
+select,
+#file,
+#FileStems {
+    width: 100%;
+
+    padding: 11px 13px;
+
+    background: var(--stemfy-input);
+
+    color: var(--stemfy-text);
+
+    border: 1px solid rgba(96, 165, 250, 0.24);
+
+    border-radius: var(--stemfy-radius);
+
+    outline: none;
+
+    font-size: 14px;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+}
+
+
+/* =====================================
+   PLACEHOLDER
+===================================== */
+
+#titulo::placeholder {
+    color: var(--stemfy-text-muted);
+}
+
+
+/* =====================================
+   FOCUS
+===================================== */
+
+#titulo:focus,
+select:focus,
+#file:focus,
+#FileStems:focus {
+    border-color: rgba(56, 189, 248, 0.8);
+
+    box-shadow:
+        0 0 0 3px rgba(56, 189, 248, 0.12);
+}
+
+
+/* =====================================
+   SELECT
+===================================== */
+
+select {
+    appearance: none;
+
+    -webkit-appearance: none;
+    -moz-appearance: none;
+
+    background-image:
+        linear-gradient(
+            45deg,
+            transparent 50%,
+            var(--stemfy-cyan) 50%
+        ),
+
+        linear-gradient(
+            135deg,
+            var(--stemfy-cyan) 50%,
+            transparent 50%
+        );
+
+    background-position:
+        calc(100% - 17px) calc(50% - 2px),
+        calc(100% - 11px) calc(50% - 2px);
+
+    background-size:
+        6px 6px,
+        6px 6px;
+
+    background-repeat: no-repeat;
+
+    cursor: pointer;
+}
+
+
+/* =====================================
+   ARCHIVOS
+===================================== */
+
+#file,
+#FileStems {
+    cursor: pointer;
+}
+
+
+#file:hover,
+#FileStems:hover {
+    border-color: var(--stemfy-border-hover);
+
+    background: rgba(16, 43, 85, 0.98);
+}
+
+
+/* =====================================
+   TEXTAREA
+===================================== */
+
+.upload-container textarea {
+    min-height: 70px;
+
+    resize: vertical;
+
+    padding: 11px 13px;
+
+    background: var(--stemfy-input);
+
+    color: var(--stemfy-text);
+
+    border: 1px solid rgba(96, 165, 250, 0.24);
+
+    border-radius: var(--stemfy-radius);
+
+    outline: none;
+
+    font-size: 14px;
+}
+
+
+.upload-container textarea:focus {
+    border-color: rgba(56, 189, 248, 0.8);
+
+    box-shadow:
+        0 0 0 3px rgba(56, 189, 248, 0.12);
+}
+
+
+/* =====================================
+   BOTÓN PUBLICAR
+===================================== */
+
+#btn {
+    width: 100%;
+
+    padding: 12px 16px;
+
+    margin-top: 6px;
+
+    border: none;
+
+    border-radius: 14px;
+
+    background:
+        linear-gradient(
+            135deg,
+            var(--stemfy-teal),
+            var(--stemfy-blue)
+        );
+
+    color: #0f172a;
+
+    font-size: 15px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
+
+    box-shadow:
+        0 10px 22px rgba(19, 78, 161, 0.25);
+}
+
+
+#btn:hover {
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 15px 28px rgba(19, 78, 161, 0.3);
+
+    background:
+        linear-gradient(
+            135deg,
+            var(--stemfy-blue),
+            var(--stemfy-teal)
+        );
+}
+
+
+#btn:active {
+    transform: translateY(0);
+}
+
+
+/* =====================================
+   ENLACE VOLVER A STEMFY
+===================================== */
+
+.upload-container a {
+    display: block;
+
+    text-align: center;
+
+    margin-top: 14px;
+
+    padding: 5px;
+
+    color: #7dd3fc;
+
+    text-decoration: none;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    transition:
+        color 0.2s ease;
+}
+
+
+.upload-container a:hover {
+    color: #a5f3fc;
+}
+
+
+/* =====================================
+   TÍTULO / ELEMENTOS CON ESTA CLASE
+===================================== */
+
+.titulo {
+    position: relative;
+
+    top: -5px;
+}
+
+
+/* =====================================
+   MÓVIL
+===================================== */
+
+@media (max-width: 600px) {
+
+    body {
+        padding: 12px;
+    }
+
+
+    .upload-container {
+        max-width: 100%;
+
+        max-height: 94vh;
+
+        padding: 20px;
+
+        border-radius: 18px;
+    }
+
+
+    .upload-container h1 {
+        font-size: 28px;
+    }
+
+
+    .form-group {
+        margin-bottom: 12px;
+    }
+
+
+    #titulo,
+    select,
+    #file,
+    #FileStems {
+        padding: 10px 12px;
+
+        font-size: 14px;
+    }
+
+
+    #btn {
+        padding: 11px 14px;
+    }
+}
+
+
+#file::-webkit-file-upload-button {
+    background: linear-gradient(135deg, #2dd4bf, #38bdf8);
+    color: #071125;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-right: 10px;
+}
+
+#file::-webkit-file-upload-button:hover {
+    background: linear-gradient(135deg, #38bdf8, #2dd4bf);
+}
+
+
+#FileStems::-webkit-file-upload-button {
+    background: linear-gradient(135deg, #2dd4bf, #38bdf8);
+    color: #071125;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-right: 10px;
+}
+
+#file {
+    color: #94a3b8;
+}
+
+#FileStems{
+
+  color: #94a3b8;
+}

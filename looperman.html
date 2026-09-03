@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <link
+        rel="stylesheet"
+        href="styles.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+    >
+
+    <link rel="icon" type="image/png" href="logo/logostemfy.png">
+
+    <title>STEMFY</title>
+
+</head>
+
+<body>
+
+    <!-- MENU TOGGLE BUTTON -->
+    <button id="menuToggle" class="menu-toggle">
+        <i class="fa-solid fa-bars"></i>
+    </button>
+
+    <header class="topbar">
+
+        <div class="topbar-row topbar-brand-row">
+            <div class="logo">
+                <i class="fa-solid fa-headphones"></i>
+                <span>STEMFY</span>
+            </div>
+        </div>
+
+        <div class="topbar-row search-row">
+            <div class="search-box">
+                <input
+                    type="text"
+                    placeholder="Buscar usuario..."
+                    id="SearchUser"
+                >
+                <button id="btn">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    Buscar
+                </button>
+            </div>
+            <div class="search-controls">
+                <select id="genero" class="genero">
+                    <option>Todos</option>
+                    <option>Trap</option>
+                    <option>Drill</option>
+                    <option>Reggaeton</option>
+                    <option>Detroit</option>
+                    <option>Hoodtrap</option>
+                    <option>Rap</option>
+                    <option>HipHop</option>
+                    <option>Dembow</option>
+                    <option>Jersey</option>
+                    <option>Afrotrap</option>
+                </select>
+                <button id="btnFiltrar">Filtrar</button>
+                <a href="index.html" class="upload-link small-upload" id="upload-link">
+                    <i class="fa-solid fa-plus"></i>
+                    STEMS
+                </a>
+            </div>
+
+        </div>
+
+    </header>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h2>Menú</h2>
+            <button id="closeSidebar" class="close-sidebar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        
+        <!-- PROFILE PICTURE SECTION -->
+        <div class="sidebar-profile-pic">
+            <img id="FotoPerfilSidebar" alt="Mi perfil">
+            <div class="sidebar-user-info">
+                <p id="SidebarUsername"></p>
+                <p id="SidebarRol"></p>
+                <div class="online-indicator-sidebar"></div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="MiPerfil.html" class="sidebar-link">
+                <i class="fa-solid fa-user"></i>
+                Mi perfil
+            </a>
+
+            <a href="Ajustes.html" class="sidebar-link">
+                <i class="fa-solid fa-gear"></i>
+                Ajustes
+            </a>
+
+            <a href="Colaboraciones.html" class="sidebar-link">
+                <i class="fa-regular fa-handshake"></i>
+                Mis Colaboraciones
+            </a>
+
+
+            <a href="Ranking.html" class="sidebar-link">
+                <i class="fa-solid fa-ranking-star"></i>
+                Ranking
+            </a>
+
+
+              <a href="LogOut.html" class="sidebar-link">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                Cerrar Sesion
+            </a>
+            <!-- Agregar más items aquí después -->
+        </nav>
+    </aside>
+
+    <!-- OVERLAY PARA CERRAR SIDEBAR -->
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+
+    <main>
+
+        <section class="page-intro">
+
+            <div class="intro-copy" id="intro-copy">
+                <h1>Stems de la comunidad</h1>
+                <p><span class="produ">Productor:</span> Descubre artistas emergentes y pon en práctica tus habilidades de producción.</p>
+                <p class="artista"><span class="cantante">Cantante:</span> Comparte tus stems y deja que todo fluya.</p>
+            </div>
+
+        </section>
+
+
+        <section class="lista" id="lista"></section>
+
+    </main>
+
+
+    <script src="Reproductor.js"></script>
+    <script src="looperman.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+</body>
+
+</html>

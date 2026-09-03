@@ -1,0 +1,1501 @@
+/* =====================================
+   VARIABLES
+===================================== */
+
+:root {
+
+    --bg: #0b0b10;
+    --card: #12121a;
+    --card-light: #181821;
+
+    --text: #f5f5f7;
+    --text-secondary: #9696a3;
+
+    --border: #292934;
+
+    --primary: #8b5cf6;
+    --primary-hover: #a78bfa;
+
+}
+
+
+/* =====================================
+   GENERAL
+===================================== */
+
+* {
+
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+
+}
+
+
+html {
+
+    min-height: 100%;
+
+}
+
+
+body {
+
+    background:
+        radial-gradient(
+            circle at top,
+            #171225 0%,
+            var(--bg) 45%
+        );
+
+    color: var(--text);
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    min-height: 100vh;
+
+}
+
+
+/* PANEL NOTIFICACIONES */
+
+.notificaciones-panel{
+
+    position: fixed;
+    top: 50px;
+    right: 70px;
+    background: #1e1e2b;
+    width: 300px;
+    max-height: 400px;
+    border-radius: 10px;
+    padding: 15px;
+    overflow-y: auto;
+    border: 1px solid #8b5cf6;
+    box-shadow: 0 8px 25px rgba(118, 48, 166, 0.2);
+
+     opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+
+}
+
+.notificaciones-panel h2 {
+    margin-top: 0;
+    margin-bottom: 15px;
+    font-size: 18px;
+}
+
+.BtnNotificaciones{
+
+    position: relative;
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 50%;
+    background: #1e1e2b;
+    color: #8b5cf6;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: 0.2s ease;
+    left: 85px;
+    top: -20px;
+
+
+}
+
+
+.notificaciones-sin-leer {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 8px;
+    height: 8px;
+    background: #ef4444;
+    border-radius: 50%;
+    border: 2px solid #1e1e2b;
+}
+
+
+.BtnNotificaciones:hover {
+    background: #2a263d;
+    color: #a78bfa;
+    transform: scale(1.08);
+}
+
+.notificacion-item{
+
+    display:  flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+
+    border-bottom: 1px solid #36364a;
+    padding-bottom: 10px;
+
+}
+
+.notificaciones-panel.mostrar {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.notificacion-item img{
+
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #22c55e;
+
+}
+
+
+.notificacion-item p {
+    margin: 0;
+    font-size: 13px;
+}
+
+
+
+/* DESCARGAR STEMS : */
+
+
+
+.download {
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.download {
+  background: rgba(255, 255, 255, 0.06);
+  color: #a5f3fc;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.download:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+
+
+
+
+
+/* =====================================
+   PÁGINA
+===================================== */
+
+.profile-page {
+
+    width: 100%;
+
+    min-height: 100vh;
+
+    display: flex;
+
+    justify-content: center;
+
+    padding: 20px;
+
+}
+
+
+/* =====================================
+   CONTENEDOR
+===================================== */
+
+.lista {
+
+    width: 100%;
+
+    max-width: 1400px;
+
+    min-height:
+        calc(100vh - 40px);
+
+    margin: 0 auto;
+
+}
+
+
+/* =====================================
+   TARJETA PERFIL
+===================================== */
+
+.profile-card {
+
+    width: 100%;
+
+    min-height:
+        calc(100vh - 40px);
+
+    background:
+        rgba(18, 18, 26, 0.92);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 24px;
+
+    padding: 45px;
+
+    box-shadow:
+        0 20px 60px
+        rgba(0, 0, 0, 0.45);
+
+}
+
+
+/* =====================================
+   CABECERA
+===================================== */
+
+.perfil-container {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 45px;
+
+    padding-bottom: 35px;
+
+}
+
+
+.perfil-img-container {
+
+    position: relative;
+
+    flex-shrink: 0;
+
+}
+
+
+.perfil-img {
+
+    width: 160px;
+
+    height: 160px;
+
+    border-radius: 50%;
+
+    object-fit: cover;
+
+    border:
+        4px solid var(--primary);
+
+    box-shadow:
+        0 0 30px
+        rgba(139, 92, 246, 0.35);
+
+}
+
+
+/* =====================================
+   ONLINE
+===================================== */
+
+.online-indicator {
+
+    position: absolute;
+
+    right: 10px;
+
+    bottom: 10px;
+
+    width: 20px;
+
+    height: 20px;
+
+    border-radius: 50%;
+
+    background: #22c55e;
+
+    border:
+        4px solid var(--card);
+
+}
+
+
+/* =====================================
+   INFORMACIÓN PERFIL
+===================================== */
+
+.perfil-info {
+
+    min-width: 0;
+
+    flex: 1;
+
+}
+
+
+.perfil-info h1 {
+
+    font-size: 34px;
+
+    margin-bottom: 10px;
+
+}
+
+
+.profile-location {
+
+    color:
+        var(--text-secondary);
+
+    margin-bottom: 12px;
+
+}
+
+
+.profile-description {
+
+    color: #d2d2dc;
+
+    line-height: 1.6;
+
+    max-width: 650px;
+
+}
+
+
+/* =====================================
+   ESTADÍSTICAS
+===================================== */
+
+.profile-stats {
+
+    display: flex;
+
+    gap: 12px;
+
+    margin-top: 10px;
+
+    padding-top: 25px;
+
+    border-top:
+        1px solid var(--border);
+
+    max-width: 750px;
+
+}
+
+
+.stat {
+
+    flex: 0 0 180px;
+
+    text-align: center;
+
+    padding: 15px;
+
+    border-radius: 12px;
+
+    background:
+        var(--card-light);
+
+}
+
+
+.stat strong {
+
+    display: block;
+
+    font-size: 23px;
+
+    margin-bottom: 5px;
+
+}
+
+
+.stat span {
+
+    color:
+        var(--text-secondary);
+
+    font-size: 14px;
+
+}
+
+
+/* =====================================
+   BOTÓN EDITAR
+===================================== */
+
+.btn-editar-perfil {
+
+    width: auto;
+
+    min-width: 130px;
+
+    margin-top: 22px;
+
+    padding: 9px 20px;
+
+    border: none;
+
+    border-radius: 9px;
+
+    background:
+        var(--primary);
+
+    color: white;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease;
+
+}
+
+
+.btn-editar-perfil:hover {
+
+    background:
+        var(--primary-hover);
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+/* =====================================
+   BOTÓN SEGUIR
+===================================== */
+
+.btn-seguir {
+
+    width: auto;
+
+    min-width: 110px;
+
+    margin-top: 22px;
+
+    padding: 9px 20px;
+
+    border: none;
+
+    border-radius: 9px;
+
+    background:
+        var(--primary);
+
+    color: white;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease;
+
+}
+
+
+.btn-seguir:hover {
+
+    background:
+        var(--primary-hover);
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+/* =====================================
+   INFORMACIÓN
+===================================== */
+
+.profile-info-section {
+
+    margin-top: 35px;
+
+    padding-top: 30px;
+
+    border-top:
+        1px solid var(--border);
+
+}
+
+
+.profile-info-section h2,
+.profile-projects h2 {
+
+    font-size: 20px;
+
+    margin-bottom: 20px;
+
+}
+
+
+.profile-info-section p {
+
+    color:
+        var(--text-secondary);
+
+}
+
+
+/* =====================================
+   PROYECTOS
+===================================== */
+
+.profile-projects {
+
+    margin-top: 35px;
+
+    padding-top: 30px;
+
+    border-top:
+        1px solid var(--border);
+
+}
+
+
+.profile-projects h2 {
+
+    font-size: 20px;
+
+    margin-bottom: 20px;
+
+}
+
+
+.proyectos-lista {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 12px;
+
+}
+
+
+/* =====================================
+   TARJETA DEL PROYECTO
+===================================== */
+
+.proyecto-card {
+
+    width: 100%;
+
+    min-width: 0;
+
+    padding: 12px 14px;
+
+    background:
+        var(--card-light);
+
+    border:
+        1px solid var(--border);
+
+    border-radius: 14px;
+
+    display: grid;
+
+    grid-template-columns:
+        auto
+        1fr
+        minmax(260px, 420px);
+
+    align-items: center;
+
+    gap: 14px;
+
+    transition:
+        border-color 0.2s ease,
+        transform 0.2s ease;
+
+}
+
+
+.proyecto-card:hover {
+
+    border-color:
+        rgba(139, 92, 246, 0.4);
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+/* =====================================
+   INFORMACIÓN PROYECTO
+===================================== */
+
+.proyecto-info {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    min-width: 0;
+
+}
+
+
+/* =====================================
+   TÍTULO
+===================================== */
+
+.proyecto-info h3 {
+
+    margin: 0;
+
+    font-size: 15px;
+
+    font-weight: 600;
+
+    color:
+        var(--text);
+
+    white-space: normal;
+
+    overflow: visible;
+
+    text-overflow: clip;
+
+    max-width: none;
+
+    overflow-wrap: anywhere;
+
+}
+
+.BtnEliminar{
+
+    padding: 2px;
+
+    width: 40px;
+
+    border: none;
+
+    background: #ccc;
+
+    border-radius: 7px;
+
+    color:#fff;
+
+    transition: 0.3s ease;
+
+}
+
+.rol-target {
+    display: inline-block;
+
+    padding: 3px 10px;
+
+    margin-top: 6px;
+
+    color: #ccc;
+
+    background: rgba(118, 48, 166, 0.5);
+
+    border: 1px solid rgba(118, 48, 166, 0.7);
+
+    border-radius: 5px;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    line-height: 1.2;
+
+    width: fit-content;
+}
+
+.BtnEliminar:hover{
+    cursor: pointer;
+    transform: scale(1.05);
+}
+
+
+/* =====================================
+   DETALLES
+===================================== */
+
+.proyecto-detalles {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: flex-start;
+
+    flex-wrap: nowrap;
+
+    gap: 5px;
+
+    min-width: 0;
+
+}
+
+
+.proyecto-detalles span {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    gap: 5px;
+
+    padding:
+        5px 7px;
+
+    border-radius: 7px;
+
+    background:
+        rgba(255, 255, 255, 0.04);
+
+    border:
+        1px solid
+        rgba(255, 255, 255, 0.04);
+
+    color:
+        var(--text-secondary);
+
+    font-size: 10px;
+
+    white-space: nowrap;
+
+}
+
+
+.proyecto-detalles i {
+
+    color:
+        var(--primary);
+
+    font-size: 10px;
+
+}
+
+
+.proyecto-detalles span:nth-child(1) i {
+
+    color: #a78bfa;
+
+}
+
+
+.proyecto-detalles span:nth-child(2) i {
+
+    color: #c084fc;
+
+}
+
+
+.proyecto-detalles span:nth-child(3) i {
+
+    color: #818cf8;
+
+}
+
+
+.proyecto-detalles span:nth-child(4) i {
+
+    color: #f87171;
+
+}
+
+
+/* =====================================
+   REPRODUCTOR
+===================================== */
+
+.proyecto-card .custom-player {
+
+    width: 100%;
+
+    min-width: 0;
+
+}
+
+
+.proyecto-card .custom-player > * {
+
+    max-width: 100%;
+
+}
+
+
+/* =====================================
+   OVERLAY DEL MODAL
+===================================== */
+
+.editar-overlay {
+
+    position: fixed;
+
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    padding: 20px;
+
+    background:
+        rgba(5, 5, 10, 0.55);
+
+    backdrop-filter:
+        blur(8px);
+
+    -webkit-backdrop-filter:
+        blur(8px);
+
+    z-index: 9998;
+
+    opacity: 0;
+
+    visibility: hidden;
+
+    transition:
+        opacity 0.2s ease,
+        visibility 0.2s ease;
+
+}
+
+
+/* =====================================
+   OVERLAY VISIBLE
+===================================== */
+
+.editar-overlay-visible {
+
+    opacity: 1;
+
+    visibility: visible;
+
+}
+
+
+/* =====================================
+   MODAL EDITAR PERFIL
+===================================== */
+
+.editar-container {
+
+    position: relative;
+
+    width:
+        min(92vw, 520px);
+
+    max-height: 90vh;
+
+    overflow-y: auto;
+
+    margin: 0;
+
+    padding: 30px;
+
+    background:
+        rgba(24, 24, 33, 0.98);
+
+    border:
+        1px solid
+        rgba(255, 255, 255, 0.10);
+
+    border-radius: 22px;
+
+    box-shadow:
+        0 30px 100px
+        rgba(0, 0, 0, 0.70);
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 14px;
+
+    transform:
+        scale(0.94)
+        translateY(10px);
+
+    transition:
+        transform 0.2s ease;
+
+}
+
+
+/* =====================================
+   MODAL VISIBLE
+===================================== */
+
+.editar-overlay-visible .editar-container {
+
+    transform:
+        scale(1)
+        translateY(0);
+
+}
+
+
+/* =====================================
+   CABECERA MODAL
+===================================== */
+
+.editar-header {
+
+    position: relative;
+
+    width: 100%;
+
+    min-height: 32px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    margin-bottom: 4px;
+
+}
+
+
+.editar-header h2 {
+
+    margin: 0;
+
+    font-size: 21px;
+
+    font-weight: 600;
+
+    color:
+        var(--text);
+
+}
+
+
+/* =====================================
+   BOTÓN X
+===================================== */
+
+.editar-header .cerrar-editar {
+
+    position: absolute;
+
+    top: 50%;
+
+    right: 0;
+
+    transform:
+        translateY(-50%);
+
+    width: 32px !important;
+
+    height: 32px !important;
+
+    min-width: 32px !important;
+
+    max-width: 32px !important;
+
+    padding: 0 !important;
+
+    margin: 0 !important;
+
+    border: none !important;
+
+    border-radius: 50% !important;
+
+    background:
+        transparent !important;
+
+    color:
+        var(--text-secondary) !important;
+
+    font-size: 24px !important;
+
+    font-weight: 300 !important;
+
+    line-height: 1 !important;
+
+    display: flex !important;
+
+    align-items: center;
+
+    justify-content: center;
+
+    cursor: pointer;
+
+    z-index: 10;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
+
+}
+
+
+.editar-header .cerrar-editar:hover {
+
+    background:
+        rgba(255, 255, 255, 0.08) !important;
+
+    color: white !important;
+
+}
+
+
+/* =====================================
+   CAMPOS MODAL
+===================================== */
+
+.editar-container input,
+.editar-container textarea {
+
+    width: 100%;
+
+    padding:
+        13px 15px;
+
+    border-radius: 11px;
+
+    border:
+        1px solid var(--border);
+
+    background:
+        #0d0d13;
+
+    color: white;
+
+    outline: none;
+
+    font-family: inherit;
+
+    font-size: 14px;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+
+}
+
+
+.editar-container input::placeholder,
+.editar-container textarea::placeholder {
+
+    color:
+        #686875;
+
+}
+
+
+.editar-container textarea {
+
+    min-height: 120px;
+
+    resize: vertical;
+
+}
+
+
+.editar-container input:focus,
+.editar-container textarea:focus {
+
+    border-color:
+        var(--primary);
+
+    box-shadow:
+        0 0 0 3px
+        rgba(139, 92, 246, 0.12);
+
+}
+
+
+/* =====================================
+   BOTÓN GUARDAR
+===================================== */
+
+.editar-container .btn-guardar-perfil {
+
+    width: 100%;
+
+    min-width: 0;
+
+    max-width: none;
+
+    padding: 13px;
+
+    margin-top: 4px;
+
+    border: none;
+
+    border-radius: 11px;
+
+    background:
+        var(--primary);
+
+    color: white;
+
+    font-weight: bold;
+
+    font-size: 14px;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease;
+
+}
+
+
+.editar-container .btn-guardar-perfil:hover {
+
+    background:
+        var(--primary-hover);
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+.editar-container .btn-guardar-perfil:disabled {
+
+    opacity: 0.65;
+
+    cursor: not-allowed;
+
+    transform: none;
+
+}
+
+
+/* =====================================
+   PROYECTOS VACÍOS
+===================================== */
+
+.proyectos-vacio {
+
+    color:
+        var(--text-secondary);
+
+    padding: 40px;
+
+    text-align: center;
+
+    background:
+        var(--card-light);
+
+    border-radius: 15px;
+
+    border:
+        1px solid var(--border);
+
+}
+
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 1000px) {
+
+    .profile-card {
+
+        padding: 35px;
+
+    }
+
+
+    .proyecto-card {
+
+        grid-template-columns:
+            1fr
+            minmax(250px, 1fr);
+
+    }
+
+
+    .proyecto-info {
+
+        grid-column:
+            1 / -1;
+
+    }
+
+}
+
+
+/* =====================================
+   MÓVIL
+===================================== */
+
+@media (max-width: 700px) {
+
+    .profile-page {
+
+        padding: 10px;
+
+    }
+
+
+    .lista {
+
+        max-width: 100%;
+
+        min-height:
+            calc(100vh - 20px);
+
+    }
+
+
+    .profile-card {
+
+        min-height:
+            calc(100vh - 20px);
+
+        padding:
+            25px 18px;
+
+        border-radius: 18px;
+
+    }
+
+
+    .perfil-container {
+
+        flex-direction: column;
+
+        text-align: center;
+
+        gap: 20px;
+
+        padding-bottom: 25px;
+
+    }
+
+
+    .perfil-img {
+
+        width: 125px;
+
+        height: 125px;
+
+    }
+
+
+    .perfil-info h1 {
+
+        font-size: 27px;
+
+    }
+
+
+    .profile-description {
+
+        max-width: none;
+
+    }
+
+
+    .profile-stats {
+
+        width: 100%;
+
+        gap: 6px;
+
+        justify-content: center;
+
+    }
+
+
+    .stat {
+
+        flex: 1;
+
+        padding:
+            12px 5px;
+
+    }
+
+
+    .stat strong {
+
+        font-size: 19px;
+
+    }
+
+
+    .stat span {
+
+        font-size: 12px;
+
+    }
+
+
+    /* ==========================
+       BOTONES
+    ========================== */
+
+    .btn-editar-perfil,
+    .btn-seguir {
+
+        min-width: 120px;
+
+        padding:
+            9px 18px;
+
+        margin-top: 18px;
+
+    }
+
+
+    /* ==========================
+       PROYECTOS
+    ========================== */
+
+    .proyecto-card {
+
+        display: flex;
+
+        flex-direction: column;
+
+        align-items: stretch;
+
+        gap: 10px;
+
+        padding: 14px;
+
+    }
+
+
+    .proyecto-info {
+
+        display: flex;
+
+        flex-direction: column;
+
+        align-items: flex-start;
+
+        gap: 8px;
+
+    }
+
+
+    .proyecto-info h3 {
+
+        max-width: 100%;
+
+    }
+
+
+    .proyecto-detalles {
+
+        flex-wrap: wrap;
+
+        gap: 5px;
+
+    }
+
+
+    .proyecto-detalles span {
+
+        font-size: 10px;
+
+        padding:
+            5px 7px;
+
+    }
+
+
+    .proyecto-detalles i {
+
+        font-size: 10px;
+
+    }
+
+
+    /* ==========================
+       MODAL MÓVIL
+    ========================== */
+
+    .editar-overlay {
+
+        padding: 15px;
+
+    }
+
+
+    .editar-container {
+
+        width:
+            calc(100vw - 30px);
+
+        max-width: 520px;
+
+        max-height:
+            calc(100vh - 30px);
+
+        padding:
+            24px 18px;
+
+        border-radius: 18px;
+
+    }
+
+
+    .editar-header h2 {
+
+        font-size: 19px;
+
+    }
+
+
+    .editar-header .cerrar-editar {
+
+        width: 30px !important;
+
+        height: 30px !important;
+
+        min-width: 30px !important;
+
+        max-width: 30px !important;
+
+        font-size: 23px !important;
+
+    }
+
+
+    .editar-container input,
+    .editar-container textarea {
+
+        font-size: 14px;
+
+    }
+
+}
