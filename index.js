@@ -1,14 +1,12 @@
 //VARIABLES GLOBALES : 
 
-let UsuarioActivo = JSON.parse(localStorage.getItem("UsuarioActivo"));
-
 const TextoTitulo = document.getElementById("titulo"),
       select = document.getElementById("genero"),
       file = document.getElementById("file"),
       SelectorTonalidad = document.getElementById("tonalidad"),
       SelectorBpm = document.getElementById("bpm"),
       FileStems = document.getElementById("FileStems"),
-      API = "http://localhost:3000/looperman",
+      API_PUBLICACIONES = "http://127.0.0.1:3000/publicaciones",
       btn = document.getElementById("btn");
 
 
@@ -36,20 +34,34 @@ async function UploadFile () {
 
     datos.append("titulo", titulo);
     datos.append("genero", genero);
-    datos.append("usuario", UsuarioActivo.usuario);
     datos.append("audio", file.files[0]);
     datos.append("stems", FileStems.files[0]);
-    datos.append("UserID", UsuarioActivo.id);
     datos.append("tonalidad", tonalidad);
     datos.append("bpm", bpm);
 
-    const resultado = await fetch(API, {
+    const resultado = await fetch(API_PUBLICACIONES, {
 
         method: "POST",
+        credentials: "include",
         body: datos
 
     })
 
     const data = await resultado.json();
+
+    if(!resultado.ok){
+        Swal.fire({
+            title: "Acceso denegado",
+            icon: "warning",
+            text: data.mensaje,
+            footer: "Vuelve despues de haber iniciado sesion",
+            showConfirmButton: false,
+            timer: 3000,
+            timerProgressBar: true,
+            background: '#2c3e50',
+            color: '#fff'
+        });
+        return;
+    }
 
 };

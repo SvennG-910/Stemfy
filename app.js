@@ -1,16 +1,78 @@
 // CONFIGURACION : -------------------------
 
-const express = require("express");
+import express from "express";
 
-const cors = require("cors");
+import cors from "cors";
 
-const path = require("path");
+import "dotenv/config";
 
-const multer = require("multer");
+import path from "path";
+
+import multer from "multer";
+
+import mysql from "mysql2";
+
+import bcrypt from "bcrypt";
+
+import session from "express-session";
+
+import nodemailer from "nodemailer";
+
+import crypto from "crypto";
+
+import rateLimit from "express-rate-limit";
+
+import { createClient } from "redis";
+
+import { RedisStore } from "connect-redis";
 
 const app = express();
 
-app.use(cors());
+
+// CONEXIÓN CON REDIS -------------------------
+
+const redisClient = createClient({
+    url: process.env.REDIS_URL
+});
+
+redisClient.on("error", (error) => {
+    console.error("Error en Redis:", error);
+});
+
+await redisClient.connect();
+
+console.log("Conexión establecida con Redis...");
+
+
+app.use(cors({
+
+    origin: "http://127.0.0.1:5500",
+    credentials: true,
+}));
+
+// CONFIGURACIÓN DE SESIONES -------------------------
+
+app.use(session({
+
+    store: new RedisStore({
+        client: redisClient,
+        prefix: "stemfy:"
+    }),
+
+    secret: process.env.SESSION_SECRET,
+
+    resave: false,
+
+    saveUninitialized: false,
+
+    cookie: {
+        httpOnly: true,
+        secure: false,
+        sameSite: "lax",
+        maxAge: 1000 * 60 * 60 * 24 * 7
+    }
+
+}));
 
 app.use(express.json());
 
@@ -18,22 +80,97 @@ app.use("/audios", express.static("audios"));
 
 app.use("/imgPerfil", express.static("imgPerfil"));
 
+app.use("/stems", express.static("stems"));
 
-// ALMACENAMIENTO DE DATOS : ------------------------------------------------------------------------------------------------------------------------------
-
-let looperman = [];
-let usuarios = [];
-let notificaciones = [];
+app.use("/stemsenviados", express.static("stemsenviados"));
 
 
-// MIDELWARE : -------------------------------------------------------------------------------------------------------------------------------------------
+const conexion = mysql.createConnection({
+
+    host: process.env.DB_HOST,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME
+
+});
+
+
+conexion.connect((error) => {
+
+    if(error){
+
+        console.log("No se ha podido conectar a la base de datos");
+
+        return;
+
+    }
+
+    console.log("Conexion establecida a la base de datos...");
+
+});
+
+// CONFIG RATE LIMIT : ---------------------------------------------------------------------------------------------
+const Edit_Desc_Limit = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message:{
+        mensaje:"Has realizado demasiados cambios. Inténtalo más tarde."
+    },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
+// LOGIN LIMIT : ----------------------------------------------------------------------------------
+
+const rate_limit_login = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 5,
+     message:{
+        mensaje:"Has realizado demasiados intentos. Inténtalo más tarde."
+    },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
+//PUBLICAR LIMIT : ----------------------------------------------------------------------------------
+
+
+// CONFIG NODEMAILER :- ---------------------------------------------------------------------------------------------
+
+const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth:{
+        user: process.env.EMAIL,
+        pass: process.env.PASS
+    }
+});
+
+transporter.verify((error) => {
+    if(error){
+        console.log("No es posible conectarse a nodemailer", error);
+        return;
+    }else{
+        console.log("Conectado correctamente a nodemailer");
+    }
+});
+
+
+// MIDELWARE ARCHIVOS : -------------------------------------------------------------------------------------------------------------------------------------------
 
 
 const storageAudio = multer.diskStorage({
 
     destination: (req, file, cb) => {
 
-        cb(null, "audios");
+        if(file.fieldname === "audio"){
+
+            cb(null, "audios");
+
+        }else if(file.fieldname === "stems"){
+
+            cb(null, "stems");
+
+        }
 
     },
 
@@ -68,444 +205,874 @@ const storagePefil = multer.diskStorage({
     
 });
 
+
+const storageStems_enviados = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, "stemsenviados");
+    },
+    filename: (req, file, cb) => {
+        const nombre = Date.now() + path.extname(file.originalname);
+
+        cb(null, nombre);
+    }
+})
+
 const uploadPerfil = multer({storage: storagePefil});
 
 const upload = multer({ storage: storageAudio });
+
+const uploadStems = multer({ storage: storageStems_enviados });
+
+//MIDDLEWARE AUTENTICACION : ----------------------------------------------------------
+
+function autenticado (req, res, next){
+
+    console.log("AUTENTICADO:", req.session.usuarioID);
+
+    if(!req.session.usuarioID){
+        return res.status(401).json({mensaje: "Debes iniciar sesion"});
+    }
+
+    next();
+
+}
 
 
 
 // RUTAS POST : ----------------------------------------------------------------------------------------------------------------------------------------
 
 
+app.post("/registro", uploadPerfil.single("FotoPerfil"), (req, res) => {
+
+    const datos = req.body;
+
+    const token = crypto.randomInt(100000, 1000000).toString();
+    const token_hash = crypto.createHash("sha256").update(token).digest("hex");
+    const expiracion = new Date(Date.now() + 60 * 60 * 1000);
+
+    if(!datos.pass || datos.pass.length < 8){
+
+        return res.status(400).json({mensaje: "La contraseña debe contener al menos 8 caracteres"});
+    }
+
+    bcrypt.hash(datos.pass, 10, (error, hash) => {
+
+        if(error){
+            return res.status(500).json({mensaje: "Algo ha fallado al encriptar la contraseña, vuelve a intentarlo mas tarde"});
+        }
+
+          const foto = req.file ? req.file.filename : null;
+
+        conexion.query(
+            "INSERT INTO usuarios (nombre, email, password, foto, token_verification_hash, token_expiration) VALUES (?, ?, ?, ?, ?, ?)",
+            [datos.usuario, datos.email, hash, foto, token_hash, expiracion],
+            (error, resultado) => {
+                if(error){
+
+                    if(error.code === "ER_DUP_ENTRY"){
+                        return res.status(409).json({mensaje: "Esta cuenta ya esta registrada"});
+                    }else{
+
+                        return res.status(500).json({mensaje: "Algo ha fallado, vuelve a intentarlo mas tarde"});
+
+                    }
+                }
+
+                res.json(resultado);
+
+                transporter.sendMail({
+                    from: process.env.EMAIL,
+                    to: datos.email,
+                    subject: "Verifica tu correo",
+                    text: `Hola ${datos.usuario}, este es tu codigo de verificacion ${token}`
+                });
+            }
+        )
+
+    })
+
+});
+
+
+app.post("/verificar", (req, res) => {
+    const { datos } = req.body;
+
+    const token_hash = crypto.createHash("sha256").update(datos.codigo).digest("hex");
+
+    conexion.query(
+        "SELECT id FROM usuarios WHERE email = ? AND token_verification_hash = ? AND token_expiration > NOW() AND email_verificado = 0",
+        [datos.email, token_hash],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "Algo ha fallado, al verificar tu cuenta, porfavor vuelve mas tarde"});
+            }
+            if(resultado.length === 0){
+                return res.status(404).json({mensaje: "El codigo o el correo no coinciden"});
+            }
+
+             const UsuarioID = resultado[0].id;
+
+            conexion.query(
+                "UPDATE usuarios SET token_verification_hash = NULL, token_expiration = NULL, email_verificado = TRUE WHERE id = ?",
+                [UsuarioID],
+                (error, resultado) => {
+                    if(error){
+                        return res.status(500).json({mensaje: "Algo ha fallado al verificar los datos en la db"});
+                    }
+
+                    res.json({mensaje: "Cuenta verificada correctamente"});
+                }
+            )
+        }
+    )
+});
+
+
+app.post("/login", rate_limit_login, (req, res) => {
+
+    const datos = req.body;
+
+
+    if (
+    typeof datos.email !== "string" ||
+    typeof datos.pass !== "string" ||
+    !datos.email.trim() ||
+    !datos.pass
+) {
+    return res.status(400).json({
+        mensaje: "Datos inválidos"
+    });
+}
+
+    conexion.query(
+        "SELECT id, password FROM usuarios WHERE email = ?",
+        [datos.email],
+
+        (error, resultado) => {
+
+
+            if (error) {
+                console.log("ERROR SQL:", error);
+
+                return res.status(500).json({
+                    mensaje: "Algo ha fallado, vuelve a intentarlo más tarde"
+                });
+            }
+
+            if (resultado.length === 0) {
+                return res.status(404).json({
+                    mensaje: "Usuario no encontrado"
+                });
+            }
+
+            const hash = resultado[0].password;
+            const UserID = resultado[0].id;
+
+            bcrypt.compare(datos.pass, hash, (error, coincide) => {
+
+                if (error) {
+                    console.log("ERROR BCRYPT:", error);
+
+                    return res.status(500).json({
+                        mensaje: "Algo ha fallado, vuelve a intentarlo más tarde"
+                    });
+                }
+
+                if (!coincide) {
+                    return res.status(401).json({
+                        mensaje: "Las credenciales no coinciden"
+                    });
+                }
+
+                req.session.regenerate((error) => {
+
+    if (error) {
+        console.log("ERROR AL REGENERAR SESIÓN:", error);
+
+        return res.status(500).json({
+            mensaje: "Error al iniciar la sesión"
+        });
+    }
+
+    req.session.usuarioID = UserID;
+
+    req.session.save((error) => {
+
+        if (error) {
+            console.log("ERROR AL GUARDAR SESIÓN:", error);
+
+            return res.status(500).json({
+                mensaje: "Error al guardar la sesión"
+            });
+        }
+
+        return res.status(200).json({
+            mensaje: "Validación completada"
+        });
+
+    });
+
+});
+            });
+        }
+    );
+});
+
+
+app.post("/LogOut", autenticado, (req, res) => {
+    req.session.destroy((error) => {
+        if(error){
+             return res.status(500).json({
+                mensaje: "Error al cerrar sesión"
+            });
+        }
+
+        res.clearCookie("connect.sid");
+        return res.status(200).json({
+            mensaje: "Sesión cerrada correctamente"
+        });
+    })
+});
+
+
+
 app.post(
-    "/looperman",
-
-    (req, res, next) => {
-
-        console.log("🚀 PETICIÓN RECIBIDA");
-
-        next();
-
-    },
-
+    "/publicaciones",
+    autenticado,
     upload.fields([
-        { name: "audio", maxCount: 1 },
-        { name: "stems", maxCount: 1 }
+        {name: "audio", maxCount: 1},
+        {name: "stems", maxCount: 1}
     ]),
-
     (req, res) => {
 
-        console.log("✅ MULTER TERMINÓ");
+        const datos = req.body;
+        const usuario_id = req.session.usuarioID;
 
-        console.log("BODY:", req.body);
-        console.log("FILES:", req.files);
+        conexion.query(
+            
+            "INSERT INTO publicaciones (usuario_id, titulo, genero, bpm, tonalidad, audio, stems) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [usuario_id, datos.titulo, datos.genero, datos.bpm, datos.tonalidad, req.files.audio[0].filename, req.files.stems[0].filename],
+            (error, resultado) => {
 
-        const NuevoAudio = {
+                if(error){
 
-            id: Date.now(),
-            titulo: req.body.titulo,
-            genero: req.body.genero,
-            tonalidad: req.body.tonalidad,
-            bpm: req.body.bpm,
-            UserID: Number(req.body.UserID),
-            usuario: req.body.usuario,
+                    return res.status(500).json({mensaje: "No es posible subir el archivo"});
 
-            audio: req.files.audio[0].filename,
+                }
 
-            likes: 0,
-            UsuariosLikes: [],
-            comentarios: [],
+                res.json(resultado);
+            }
+        )
 
-            stems: req.files.stems
-                ? req.files.stems[0].filename
-                : null
-
-        };
-
-        looperman.push(NuevoAudio);
-
-        res.json(NuevoAudio);
 
     }
 );
 
 
-app.post(
-    "/usuarios", 
-    
-    uploadPerfil.single("FotoPerfil"),
+app.post("/like", autenticado, (req, res) => {
+    const { publicacion_id, usuario_id } = req.body;
+    if(Number(usuario_id) === Number(req.session.usuarioID)){
+    return res.status(400).json({
+        mensaje: "No puedes dar like a tu propia publicación"
+    });
+}
 
-    (req, res) => {
+    conexion.query(
+        "SELECT id FROM likes WHERE publicacion_id = ? AND emisor_id = ?",
+        [publicacion_id, req.session.usuarioID],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "Algo ha fallado al dar like, vuelve mas tarde"});
+            }
 
-    const NuevoUsuario = {
+            if(!resultado.length){
+                conexion.query(
+                    "INSERT INTO likes (publicacion_id, emisor_id, receptor_id) VALUES(?, ?, ?)",
+                    [publicacion_id, req.session.usuarioID, usuario_id],
+                    (error, resultado) => {
+                        if(error){
+                            return res.status(500).json({mensaje: "Algo ha fallado al dar like, vuelve mas tarde"});
+                        }
 
-        id: Date.now(),
-        usuario: req.body.usuario,
-        email: req.body.email,
-        pass: req.body.pass,
-        rol: req.body.rol,
-        FotoPerfil: req.file.filename,
-        descripcion: "Añadir una descripcion...",
-        ubicacion: "Por donde te mueves",
-        seguidos:[],
-        seguidores:[]
-    };
+                        conexion.query(
+                            "INSERT INTO notificaciones(emisor_id, receptor_id, publicacion_id) VALUES(?,?,?)",
+                            [req.session.usuarioID, usuario_id, publicacion_id],
+                            (error) => {
+                                if(error){
 
-    const existe = usuarios.find(rep=> rep.email === NuevoUsuario.email);
+                                    return res.status(500).json({
+                                        mensaje: "Like añadido, pero no se pudo crear la notificación"
+                                    });
 
-    if(existe){
+                                }
 
-        return res.status(409).json({mensaje: NuevoUsuario.email + " " + "ya esta registrado"})
+                                res.json({ mensaje: "Like añadido" });
+                    });
 
-    }else{
-
-        usuarios.push(NuevoUsuario);
-
-        res.json(NuevoUsuario);
-
-
-    }
-
-});
-
-
-// RUTAS DELETE : -------------------------------------------------------------------------------------------------------------------------------------------------------
-
-app.delete("/looperman/:id", (req, res) => {
-
-    const id = Number(req.params.id);
-
-    const buscameID = looperman.find(busca=> busca.id === id);
-
-    if(!buscameID){
-
-        return res.status(404).json({mensaje: "No se encuentra el tema que quieres eliminar"});
-
-    }
-
-   looperman = looperman.filter(dele=> dele.id !== buscameID.id);
-
-
-
-    res.json(looperman);
-
+                    }
+                )
+            } else {
+                conexion.query(
+                    "DELETE FROM likes WHERE publicacion_id = ? AND emisor_id = ?",
+                    [publicacion_id, req.session.usuarioID],
+                    (error, resultado) => {
+                        if(error){
+                            return res.status(500).json({mensaje: "Algo ha fallado al quitar el like, vuelve mas tarde"});
+                        }
+                        res.json(resultado);
+                    }
+                )
+            }
+        }
+    )
 
 });
 
 
-// RUTAS PUT : -----------------------------------------------------------------------------------------------------------------------------
+app.post("/colaboraciones", autenticado, (req, res) => {
 
-app.put("/looperman/:id", (req, res) => {
+    const { publicacion_id, receptor_id } = req.body;
+    const productor_id = req.session.usuarioID;
 
-    const id = Number(req.params.id);
+    const fecha_limite = new Date();
+    fecha_limite.setDate(fecha_limite.getDate() + 7);
 
-    const buscarID = looperman.find(enc => enc.id === id);
+    conexion.query(
+        "INSERT INTO colaboraciones (publicacion_id, productor_id, fecha_limite, receptor_id) VALUES (?, ?, ?, ?)",
+        [publicacion_id, productor_id, fecha_limite, receptor_id],
+        (error, resultado) => {
 
-    if (!buscarID) {
-        return res.status(404).json({
-            mensaje: "Publicacion no disponible"
-        });
-    }
+            if (error) {
+                return res.status(500).json({
+                    mensaje: "Algo ha fallado al crear la colaboracion, vuelve a intentarlo mas tarde"
+                });
+            }
 
-    const user = req.body.UsuarioActivo;
+            const colaboracionID = resultado.insertId;
 
-    const dentro = buscarID.UsuariosLikes.some(
-        rep => rep === user
+            // Obtener email del receptor y nombre del productor
+            conexion.query(
+                `SELECT
+                    receptor.email AS email_receptor,
+                    productor.nombre AS nombre_productor
+                FROM colaboraciones
+                JOIN usuarios AS receptor
+                    ON colaboraciones.receptor_id = receptor.id
+                JOIN usuarios AS productor
+                    ON colaboraciones.productor_id = productor.id
+                WHERE colaboraciones.id = ?`,
+                [colaboracionID],
+                (error, resultado) => {
+
+                    if (error) {
+                        console.log("Error obteniendo los datos del correo:", error);
+
+                        return res.json({
+                            mensaje: "Colaboracion iniciada",
+                            result: colaboracionID
+                        });
+                    }
+
+                    const email_receptor = resultado[0].email_receptor;
+                    const nombre_productor = resultado[0].nombre_productor;
+
+                    transporter.sendMail({
+                        from: process.env.EMAIL,
+                        to: email_receptor,
+                        subject: `${nombre_productor} ha comenzado una colaboración contigo`,
+                        text: "Revisa tu bandeja de Stemfy para obtener más detalles."
+                    }, (error) => {
+                        if (error) {
+                            console.log("Error enviando el correo:", error);
+                        }
+                    });
+
+                    res.json({
+                        mensaje: "Colaboracion iniciada",
+                        result: colaboracionID
+                    });
+                }
+            );
+        }
     );
+});
 
-    if (dentro) {
+app.delete("/colaboraciones/:id", autenticado, (req, res) => {
+    const colaboracionID = Number(req.params.id);
+    const productorID = req.session.usuarioID;
 
-        const quitar = buscarID.UsuariosLikes.filter(
-            borra => borra !== user
-        );
+    conexion.query(
+        "DELETE FROM colaboraciones WHERE id = ? AND productor_id = ? AND estado = 'en_proceso'",
+        [colaboracionID, productorID],
+        (error, resultado) => {
+            if (error) {
+                return res.status(500).json({
+                    mensaje: "No se ha podido cancelar la colaboración."
+                });
+            }
 
-        buscarID.UsuariosLikes = quitar;
-        buscarID.likes--;
+            if (resultado.affectedRows === 0) {
+                return res.status(404).json({
+                    mensaje: "No se ha encontrado la colaboración activa."
+                });
+            }
 
-        res.json(buscarID);
+            res.json({ mensaje: "Colaboración cancelada." });
+        }
+    );
+});
 
-    } else {
 
-        const notificacion = {
-            id: Date.now(),
-            emisor: user,
-            receptor: buscarID.UserID,
-            tipo: "like",
-            leida: false,
-            fecha: new Date(),
-            audioID: buscarID.id
-        };
+app.post("/stems_enviados", autenticado, uploadStems.single("stems"), (req, res) => {
+    const { usuario_id, publicacion_id } = req.body;
 
-        console.log("🔥 NOTIFICACIÓN LIKE CREADA:");
-        console.log(notificacion);
+    conexion.query(
+        "INSERT INTO stems_enviados (emisor_id, receptor_id, publicacion_id, stems) VALUES (?, ?, ?, ?)",
+        [req.session.usuarioID, usuario_id, publicacion_id, req.file.filename],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "Algo ha fallado, vuelve más tarde"});
+            }
 
-        notificaciones.push(notificacion);
+               conexion.query(
+                "DELETE FROM colaboraciones WHERE publicacion_id = ?",
+                [publicacion_id],
+                (error, resultado) => {
+                    if(error){
+                        return res.status(500).json({mensaje: "Algo fallo al completar la colaboracion"});
+                    }
 
-        buscarID.UsuariosLikes.push(user);
-        buscarID.likes++;
-
-        res.json(buscarID);
-    }
+                    res.json(resultado);
+                }
+            )
+        }
+    )
 });
 
 
 
-app.put("/looperman/comentario/:id", (req, res) => {
-
-    const id = Number(req.params.id);
-
-    const BuscarID = looperman.find(bus=> bus.id === id);
-
-    if(!BuscarID){
-        return res.status(404).json({mensaje: "Error no se encuentra el ID"});
-    }
-
-    const user = req.body.UsuarioActivo;
-
-    const UserName = req.body.UsuarioNombre;
-
-    const commentary = req.body.comentario;
-
-const NuevoComentario = {
-
-    usuario: UserName,
-    comentario: commentary
-};
-
-const NotificacionComment = {
-
-            id: Date.now(),
-            emisor: user,
-            receptor: BuscarID.UserID,
-            tipo: "comentario",
-            leida: false,
-            fecha: new Date(),
-            audioID: BuscarID.id
-
-}
+// RUTAS GET : --------------------------------------------------
 
 
-    notificaciones.push(NotificacionComment);
+app.get("/notificaciones", autenticado, (req, res) => {
+    conexion.query(
+        "SELECT n.id, n.emisor_id, n.receptor_id, n.publicacion_id, n.fecha, n.leida, u.nombre AS emisor_nombre, p.titulo AS publicacion_titulo FROM notificaciones n JOIN usuarios u ON n.emisor_id = u.id JOIN publicaciones p ON n.publicacion_id = p.id WHERE n.receptor_id = ? ORDER BY n.fecha DESC",
+        [req.session.usuarioID],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "No es posible obtener notificaciones"});
+            }
 
-    BuscarID.comentarios.push(NuevoComentario);
-
-    res.json(BuscarID);
-
-
+            res.json(resultado);
+        }
+    )
 });
 
 
-app.put("/usuarios/EditarPerfil/:id", (req, res) => {
+app.get("/colaboraciones/:id", (req, res) => {
 
     const id = Number(req.params.id);
 
-    const BuscaMyID = usuarios.find(bus=> bus.id === id);
+    conexion.query(
+        "SELECT fecha_limite FROM colaboraciones WHERE id = ?",
+        [id],
+        (error, resultado) => {
 
-    const editado = req.body.PerfilEditado;
+            if (error) {
+                return res.status(500).json({
+                    mensaje: "No es posible comprobar la fecha límite."
+                });
+            }
 
-const NombreEnUso = usuarios.some(usuario=> usuario.usuario === editado.usern && usuario.id !== id);
+            if (resultado.length === 0) {
+                return res.status(404).json({
+                    mensaje: "No se ha encontrado la colaboración."
+                });
+            }
 
-if(NombreEnUso){
-
-    return res.status(409).json({mensaje: "Este nombre de usuario ya está en uso"});
-
-}
-
-
-    BuscaMyID.usuario = editado.usern;
-    BuscaMyID.ubicacion = editado.ubi;
-    BuscaMyID.descripcion = editado.descrip;
-
-    res.json(BuscaMyID);
-
+            res.json(resultado);
+        }
+    );
 });
 
 
-app.put("/usuarios/seguir/:id", (req, res) => {
 
-    const id = Number(req.params.id);
+app.get("/proyectos_en_proceso", autenticado, (req, res) => {
 
-    const BuscaLaID = usuarios.find(enc=> enc.id === id);
+    conexion.query(
+        `SELECT
+            colaboraciones.id AS colaboracion_id,
+            publicaciones.id AS publicacion_id,
+            publicaciones.titulo,
+            publicaciones.genero,
+            publicaciones.bpm,
+            publicaciones.tonalidad,
+            usuarios.nombre AS nombre_receptor,
+            usuarios.id AS receptor_id,
+            colaboraciones.fecha_inicio,
+            colaboraciones.fecha_limite
 
-    if(!BuscaLaID){
-        return res.status(404).json({mensaje: "No se puede seguir a este usuario porque no esta disponible"});
-    }
+        FROM colaboraciones
 
-    const UserID = req.body.UsuarioActivo;
+        JOIN publicaciones
+        ON colaboraciones.publicacion_id = publicaciones.id
 
-    const UsuarioActivo = usuarios.find(busc=> busc.id === UserID);
-    
+        JOIN usuarios
+        ON colaboraciones.receptor_id = usuarios.id
 
+        WHERE colaboraciones.productor_id = ?
+        AND colaboraciones.estado = 'en_proceso'`,
 
-    const dentro = UsuarioActivo.seguidos.some(rep=> rep === BuscaLaID.id);
+        [req.session.usuarioID],
 
-    if(dentro){
+        (error, resultado) => {
 
-        BuscaLaID.seguidores = BuscaLaID.seguidores.filter(quedate=> quedate !== UserID);
-        UsuarioActivo.seguidos = UsuarioActivo.seguidos.filter(del=> del !== BuscaLaID.id);
+            if (error) {
+                return res.status(500).json({
+                    mensaje: "Error al cargar los proyectos en proceso"
+                });
+            }
 
-    }else{
-
-        const Noti = {
-            id: Date.now(),
-            emisor: UsuarioActivo.id,
-            receptor: BuscaLaID.id,
-            tipo: "follow",
-            leida: false,
-            fecha: new Date()
-        };
-
-        BuscaLaID.seguidores.push(UserID);
-        UsuarioActivo.seguidos.push(BuscaLaID.id);
-        notificaciones.push(Noti);
-
-    }
-
-    console.log(notificaciones);
-
-            res.json({
-            UsuarioSeguido: BuscaLaID,
-            UsuarioActivo: UsuarioActivo,
-        });
+            res.json(resultado);
+        }
+    );
+});
 
 
+
+
+app.get("/buscar_usuario/:busqueda", autenticado, (req, res) => {
+    const busqueda = req.params.busqueda;
+
+    conexion.query(
+        "SELECT id, nombre, email, descripcion, foto FROM usuarios WHERE nombre LIKE ?",
+        [`%${busqueda}%`],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "Algo ha fallado al buscar al usuario, intentalo mas tarde"});
+            }
+            res.json(resultado);
+        }
+    )
 })
 
+app.get("/publicaciones", (req, res) => {
 
+    const usuarioId = req.session.usuarioID || null;
 
-// RUTAS GET : ----------------------------------------------------------------------------------------------------------------------------
+    conexion.query(
+        `SELECT
+         publicaciones.id,
+            publicaciones.usuario_id,
+            publicaciones.titulo,
+            publicaciones.genero,
+            publicaciones.bpm,
+            publicaciones.tonalidad,
+            publicaciones.audio,
+            publicaciones.stems,
+            publicaciones.fecha_publicacion,
+            usuarios.nombre AS usuario,
+            EXISTS (
+                SELECT 1
+                FROM stems_enviados
+                WHERE stems_enviados.publicacion_id = publicaciones.id
+                    AND stems_enviados.emisor_id = ?
+            ) AS entregado_por_mi
+             FROM publicaciones
+        INNER JOIN usuarios
+            ON publicaciones.usuario_id = usuarios.id
+        ORDER BY publicaciones.fecha_publicacion DESC
+        `,
+        [usuarioId],
+        (error, resultado) => {
+            if(error){
+                console.log("ERROR SQL:", error);
+                return res.status(500).json({mensaje: "Algo ha fallado al cargar todas las publicaciones, porfavor recarga la pagina"});
+            }
 
-
-app.get("/notificaciones/:id", (req, res) => {
-
-    const id = Number(req.params.id);
-
-    const MisNotificaciones = notificaciones.filter(noti=> noti.receptor === id);
-
-    res.json(MisNotificaciones);
-
+            res.json(resultado);
+        }
+    )
 
 
 });
 
 
 
-app.get("/looperman/genero/:genero", (req, res) => {
+
+
+app.get("/session", (req, res,) => {
+
+    res.json({
+        usuarioID: req.session.usuarioID
+    });
+
+});
+
+app.get("/MiPerfil", autenticado, (req, res) => {
+
+    conexion.query(
+        "SELECT nombre, email, descripcion, foto FROM usuarios WHERE id = ?",
+        [req.session.usuarioID],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "No es posible cargar tu perfil en este momento"});
+            }
+
+            if(resultado.length === 0){
+                return res.status(404).json({mensaje: "No se ha encontrado tu perfil"});
+            }
+
+            res.json(resultado[0]);
+        }
+    )
+
+});
+
+app.get("/mis-publicaciones", autenticado, (req, res) => {
+
+    conexion.query(
+        `SELECT id, titulo, genero, bpm, tonalidad, audio, fecha_publicacion
+         FROM publicaciones
+         WHERE usuario_id = ?
+         ORDER BY fecha_publicacion DESC`,
+        [req.session.usuarioID],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "No es posible cargar tus publicaciones en este momento"});
+            }
+
+            res.json(resultado);
+        }
+    )
+
+});
+
+
+app.get("/colaboraciones", autenticado, (req, res) => {
+
+    const UserConnected = req.session.usuarioID;
+
+    conexion.query(
+        "SELECT * FROM colaboraciones WHERE productor_id = ?",
+        [UserConnected],
+        (error, resultado) => {
+
+            if(error){
+                return res.status(500).json({mensaje: "Algo ha fallado..."});
+            }
+            res.json(resultado);
+
+        }
+    )
+
+});
+
+app.get("/publicaciones/:id", (req, res) => {
+    const id = Number(req.params.id);
+    conexion.query(
+        "SELECT * FROM publicaciones WHERE usuario_id = ?",
+        [id],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "Algo ha fallado al cargar tus proyectos, recarga la pagina o vuelve mas tarde"});
+            }
+
+            res.json(resultado);
+        }
+    )
+});
+
+app.get("/colaboraciones/miscolabs/:id", autenticado, (req, res) => {
+
+    const id = Number(req.params.id);
+
+    conexion.query(
+        "SELECT * FROM colaboraciones WHERE productor_id = ?",
+        [id],
+        (error, resultado) => {
+
+            if(error){
+                console.log("ERROR SQL:", error);
+
+                return res.status(500).json({
+                    mensaje: "No es posible cargar tus colaboraciones"
+                });
+            }
+
+            console.log("Resultado SQL:", resultado);
+
+            res.json(resultado);
+        }
+    )
+});
+
+
+app.get("/filtrar_genero/:genero", autenticado, (req, res) => {
 
     const genero = req.params.genero;
 
-    const filtrar = looperman.filter(fil=> fil.genero === genero);
+    let sql = `
+        SELECT publicaciones.*, usuarios.nombre,
+            EXISTS (
+                SELECT 1
+                FROM stems_enviados
+                WHERE stems_enviados.publicacion_id = publicaciones.id
+                    AND stems_enviados.emisor_id = ?
+            ) AS entregado_por_mi
+        FROM publicaciones
+        JOIN usuarios ON publicaciones.usuario_id = usuarios.id
+    `;
 
-    res.json(filtrar);
+    let parametros = [req.session.usuarioID];
 
+    if (genero !== "Todos") {
+        sql += " WHERE publicaciones.genero = ?";
+        parametros.push(genero);
+    }
 
+    conexion.query(sql, parametros, (error, resultado) => {
+
+        if (error) {
+            return res.status(500).json({
+                mensaje: "Algo ha fallado al filtrar el género"
+            });
+        }
+
+        res.json(resultado);
+    });
+});
+
+app.get("/Perfil_User/:id", autenticado, (req, res) => {
+    const id = Number(req.params.id);
+
+    conexion.query(
+        "SELECT id, nombre, email, foto, descripcion FROM usuarios WHERE id = ?",
+        [id],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "Algo ha fallado, vuelve a intentarlo mas tarde"});
+            }
+            res.json(resultado);
+        }
+    )
 });
 
 
+app.get("/get_colabs", autenticado, (req, res) => {
+    conexion.query(
+        "SELECT publicaciones.titulo, publicaciones.genero, publicaciones.bpm, publicaciones.tonalidad, publicaciones.audio, usuarios.nombre, usuarios.id, stems_enviados.stems FROM stems_enviados JOIN publicaciones ON stems_enviados.publicacion_id = publicaciones.id JOIN usuarios ON stems_enviados.emisor_id = usuarios.id WHERE stems_enviados.receptor_id = ?",
+        [req.session.usuarioID],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "Algo ha fallado al cargar tus colaboraciones pendientes, vuelve mas tarde"});
+            }
+            res.json(resultado);
+        }
+    )
+});
 
 
-app.get("/usuarios/usuario/:usuario", (req, res) => {
+app.get("/colab_pendiente", autenticado, (req, res) => {
+    conexion.query(
+    "SELECT publicaciones.id AS publicacion_id, publicaciones.titulo, publicaciones.genero, publicaciones.bpm, publicaciones.tonalidad, publicaciones.audio, usuarios.nombre, usuarios.id AS productor_id, colaboraciones.receptor_id FROM colaboraciones JOIN publicaciones ON colaboraciones.publicacion_id = publicaciones.id JOIN usuarios ON colaboraciones.productor_id = usuarios.id WHERE colaboraciones.receptor_id = ?",
+    [req.session.usuarioID],
+    (error, resultado) => {
+        if(error){
+            return res.status(500).json({mensaje: "Algo ha fallado, vuelve mas tarde"});
+        }
 
-    const usuario = req.params.usuario;
+        res.json(resultado);
+    }
+    )
+})
 
-    const BuscarUsuario = usuarios.find(bus=> bus.usuario.toLowerCase() === usuario.toLowerCase());
+//RUTAS PUT / PATCH : ---------------------------------------------------------
 
-        if (!BuscarUsuario) {
-        return res.status(404).json({
-            mensaje: "El usuario que buscas no existe"
+app.patch("/editar_descripcion", Edit_Desc_Limit, autenticado, (req, res) => {
+    const { descripcion } = req.body;
+
+    conexion.query(
+        "UPDATE usuarios SET descripcion = ? WHERE id = ?",
+        [descripcion, req.session.usuarioID],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "Algo a fallado al guardar los cambios, vuelve a intentarlo mas tarde"});
+            }
+            res.json(resultado);
+        }
+    )
+});
+
+app.patch("/leida", autenticado, (req, res) => {
+    conexion.query(
+        "UPDATE notificaciones SET leida = TRUE WHERE receptor_id = ?",
+        [req.session.usuarioID],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "Algo ha fallado al marcar como leida la notificacion"});
+            }
+
+            res.json(resultado);
+        }
+    )
+})
+
+
+app.put("/puntuacion", autenticado, (req, res) => {
+    const { puntuacion, id } = req.body;
+
+    conexion.query(
+        "UPDATE usuarios SET puntuacion = ? WHERE id = ?",
+        [puntuacion, id],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "Algo ha fallado, vuelve mas tarde"});
+            }
+            res.json(resultado);
+        }
+    )
+});
+
+
+//RUTAS DELETE : ----------------------------------------------------
+
+app.delete("/eliminar_publicacion/:id", autenticado, (req, res) => {
+
+    const id = Number(req.params.id);
+    const usuarioID = Number(req.session.usuarioID);
+
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({
+            mensaje: "ID inválido"
         });
     }
 
-    res.json(BuscarUsuario);
+    conexion.query(
+        "DELETE FROM publicaciones WHERE id = ? AND usuario_id = ?",
+        [id, usuarioID],
+        (error, resultado) => {
+
+            if (error) {
+                return res.status(500).json({
+                    mensaje: "Error al eliminar la publicación"
+                });
+            }
+
+            if (resultado.affectedRows === 0) {
+                return res.status(404).json({
+                    mensaje: "Publicación inexistente o no tienes permisos"
+                });
+            }
+
+            res.json({
+                mensaje: "Publicación eliminada correctamente"
+            });
+
+        }
+    );
 
 });
-
-
-
-app.get("/usuarios/perfiles/:id", (req, res) => {
-
-    const id = Number(req.params.id);
-
-    const BuscaID = usuarios.find(bus=> bus.id === id);
-
-    if(!BuscaID){
-
-        return res.status(404).json({mensaje: "Perfil no disponible"});
-
-    }
-
-
-    res.json(BuscaID);
-
-
-});
-
-
-app.get("/usuarios/MiPerfil/:id", (req, res) => {
-
-    const id = Number(req.params.id);
-
-    const BuscacionID = usuarios.find(busq=> busq.id === id);
-
-    if(!BuscacionID){
-
-        return res.status(404).json({mensaje: "No es posible cargar tu perfil ahora mismo"});
-
-    }
-
-    res.json(BuscacionID);
-
-});
-
-app.get("/looperman/MisTemas/:id", (req, res) => {
-
-    const id = Number(req.params.id);
-
-    const BusID = looperman.filter(bus=> bus.UserID === id);
-
-    if(!BusID){
-
-        return res.status(404).json({mensaje: "Error al cargar tus temas"});
-
-    }
-
-    res.json(BusID);
-
-});
-
-
-
-app.get("/looperman/:id", (req, res) => {
-
-    const id = Number(req.params.id);
-
-    const BuscameID = looperman.find(bus=> bus.id === id);
-
-    if(!BuscameID){
-        return res.status(404).json({mensaje: "No es posible cargar las notificaciones"});
-    }
-
-    res.json(BuscameID);
-
-})
-
-
-
-
-
-app.get("/looperman", (req, res) => {
-
-    res.json(looperman);
-
-
-});
-
-
-app.get("/usuarios", (req, res) => {
-
-    res.json(usuarios);
-})
-
 
 // PUERTO : ---------------------------------------------------------------------------------------------------------------------------------
 

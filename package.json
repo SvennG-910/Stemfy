@@ -11,12 +11,21 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "dependencies": {
+    "bcrypt": "^6.0.0",
+    "connect-redis": "^11.0.0",
     "cors": "^2.8.6",
+    "crypto": "^1.0.1",
+    "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.3",
+    "express-session": "^1.19.0",
     "multer": "^2.2.0",
-    "mysql2": "^3.24.3"
+    "mysql2": "^3.24.3",
+    "nodemailer": "^10.3.1",
+    "redis": "^6.4.0",
+    "sweetalert2": "^11.26.25"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

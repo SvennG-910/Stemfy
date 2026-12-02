@@ -2,701 +2,603 @@
 // =====================================
 // VARIABLES GLOBALES
 // =====================================
-
-let UsuarioActivo = JSON.parse(localStorage.getItem("UsuarioActivo"));
 const bienvenida = document.getElementById("intro-copy");
 const btnStems = document.getElementById("upload-link");
-const API_USER = "http://localhost:3000/usuarios";
+const API_PUBLICACIONES = "http://127.0.0.1:3000/publicaciones";
+const API_COLABORACIONES = "http://127.0.0.1:3000/colaboraciones";
+const API_SESSION = "http://127.0.0.1:3000/session";
+const BuscarUser = document.getElementById("SearchUser");
+const lista = document.getElementById("lista");
+const select = document.getElementById("genero");
+const btn = document.getElementById("btn");
+const API_BUSCAR_USER = "http://127.0.0.1:3000/buscar_usuario";
+const lista_usuarios = document.getElementById("lista_usuarios");
+const API_FILTRAR_GENERO = "http://127.0.0.1:3000/filtrar_genero";
+const LogOut = document.getElementById("LogOut");
+const API_LOG_OUT = "http://127.0.0.1:3000/LogOut";
+const API_LIKE = "http://127.0.0.1:3000/like";
+const API_NOTIFICACIONES = "http://127.0.0.1:3000/notificaciones";
+const bola_notis = document.getElementById("bola_notis");
+const ver_notis = document.getElementById("ver_notis");
+const API_LEIDA = "http://127.0.0.1:3000/leida";
 
-//SI NO INICIAS SESION :
+let UsuarioActivo;
 
-if(!UsuarioActivo){
-
-    btnStems.addEventListener("click", (e) => {
-        e.preventDefault();
-        alert("Debes iniciar sesion para poder subir maquetas y stems");
-        return;
-    })
-
-    bienvenida.innerHTML = "";
-
-    const conten = document.createElement("div");
-    const contenidos = document.createElement("strong");
-
-    contenidos.textContent = "Para ver el contenido de stemfy debes iniciar sesion";
-
-    conten.appendChild(contenidos);
-
-    bienvenida.appendChild(conten);
-
-}
-
-
-//SIDEBAR CONTENT : 
-
-
-const FotoPerfilSidebar =
-    document.getElementById("FotoPerfilSidebar");
-
-FotoPerfilSidebar.src =
-    `http://localhost:3000/imgPerfil/${UsuarioActivo.FotoPerfil}`;
-
-    const SidebarUsername = document.getElementById("SidebarUsername");
-
-    const SidebarRol = document.getElementById("SidebarRol");
-
-    SidebarUsername.textContent = UsuarioActivo.usuario;
-
-    SidebarRol.textContent = UsuarioActivo.rol;
-
-
-let comentariosAbiertos = new Set();
-
-const BuscarUser = document.getElementById("SearchUser"),
-      lista = document.getElementById("lista"),
-      select = document.getElementById("genero"),
-      btnFiltrar = document.getElementById("btnFiltrar"),
-      API = "http://localhost:3000/looperman",
-      btn = document.getElementById("btn"),
-      menuToggle = document.getElementById("menuToggle"),
-      sidebar = document.getElementById("sidebar"),
-      closeSidebar = document.getElementById("closeSidebar"),
-      sidebarOverlay = document.getElementById("sidebarOverlay");
-
+let colaboraciones;
 
 // =====================================
 // EVENTOS
 // =====================================
 
-window.addEventListener("DOMContentLoaded", CargarTodo);
+window.addEventListener("DOMContentLoaded", async () => {
 
-btnFiltrar.addEventListener("click", FiltrarGenero);
+    const request = await fetch(API_SESSION, {
+        method: "GET",
+        credentials: "include"
+    });
 
-btn.addEventListener("click", BuscarUsuario);
+    const response = await request.json();
+
+    if(!request.ok){
+        alert(response.mensaje);
+        return;
+    }
+
+    UsuarioActivo = response.usuarioID;
+
+    const PedirColabs = await fetch(API_COLABORACIONES, {
+        method: "GET",
+        credentials: "include"
+    });
+
+    const RecibirColabs = await PedirColabs.json();
+
+    if(!PedirColabs.ok){
+        alert(RecibirColabs.mensaje);
+        return;
+    }
+
+    colaboraciones = RecibirColabs;
+
+    console.log(colaboraciones);
+
+    CargarTodo();
+
+});
+
+document.addEventListener("DOMContentLoaded", ComprobarNotificaciones);
+
+async function ComprobarNotificaciones() {
+    const request = await fetch(API_NOTIFICACIONES, {
+        method: "GET",
+        credentials: "include"
+    });
+
+    const response = await request.json();
+
+    if (!request.ok) {
+        alert(response.mensaje);
+        return [];
+    }
+
+    const pendientes = response.filter(n => !n.leida);
+
+    bola_notis.classList.toggle("bola_verde_notis", pendientes.length > 0);
+    bola_notis.classList.toggle("campana_sin_notis", pendientes.length === 0);
+
+    return pendientes;
+}
+
+
+ver_notis.addEventListener("click", async () => {
+
+    const pendientes = await ComprobarNotificaciones();
+
+    if (!pendientes.length) return;
+
+    pendientes.forEach(n => {
+        const tarjeta_notis = document.createElement("div");
+        tarjeta_notis.classList.add("tarjeta_notis");
+
+        const cerrar_tarjeta_notis = document.createElement("button");
+        cerrar_tarjeta_notis.classList.add("cerrar_tarjeta_notis");
+        cerrar_tarjeta_notis.textContent = "X";
+
+        const mensaje = document.createElement("p");
+
+        mensaje.textContent = `A ${n.emisor_nombre} le ha gustado tu tema ${n.publicacion_titulo}`;
+
+        tarjeta_notis.appendChild(cerrar_tarjeta_notis);
+        tarjeta_notis.appendChild(mensaje);
+        document.body.appendChild(tarjeta_notis);
+
+        cerrar_tarjeta_notis.addEventListener("click", () => {
+            tarjeta_notis.remove();
+        });
+    });
+
+    const leida = await fetch(API_LEIDA, {
+        method: "PATCH",
+        credentials: "include"
+    });
+
+    const respuesta = await leida.json();
+
+    if (!leida.ok) {
+        alert(respuesta.mensaje);
+        return;
+    }
+
+    bola_notis.classList.remove("bola_verde_notis");
+    bola_notis.classList.add("campana_sin_notis");
+
+});
+
+
+BuscarUser.addEventListener("input", BuscarUsuario);
+select.addEventListener("change", FiltrarGenero);
 
 // =====================================
 // SIDEBAR
 // =====================================
-
-menuToggle.addEventListener("click", () => {
-    sidebar.classList.add("active");
-    sidebarOverlay.classList.add("active");
-    menuToggle.classList.add("hidden");
-});
-
-closeSidebar.addEventListener("click", () => {
-    sidebar.classList.remove("active");
-    sidebarOverlay.classList.remove("active");
-    menuToggle.classList.remove("hidden");
-});
-
-sidebarOverlay.addEventListener("click", () => {
-    sidebar.classList.remove("active");
-    sidebarOverlay.classList.remove("active");
-    menuToggle.classList.remove("hidden");
-});
-
+LogOut.addEventListener("click", log_out);
 
 // =====================================
-// PETICIONES
+// CARGAR PUBLICACIONES
 // =====================================
-
 async function CargarTodo() {
 
-    lista.innerHTML = "";
-
-    const resultado = await fetch(API);
-
-    const data = await resultado.json();
-
-    data.forEach(mostrar => {
-        
-
-        CrearTarjeta(mostrar);
-
+    const request = await fetch(API_PUBLICACIONES, {
+        credentials: "include"
     });
 
-}
+    const response = await request.json();
 
-
-async function MeGusta(id) {
-
-    const result = await fetch(`${API}/${id}`, {
-
-        method: "PUT",
-
-        headers: {
-            "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify({
-            UsuarioActivo: UsuarioActivo.id
-        })
-
-    });
-
-    CargarTodo();
-
-}
-
-
-async function Comentar(id, comentario) {
-
-    const req = await fetch(`${API}/comentario/${id}`, {
-
-        method: "PUT",
-
-        headers: {
-            "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify({
-            UsuarioActivo: UsuarioActivo.id,
-            UsuarioNombre: UsuarioActivo.usuario,
-            comentario: comentario
-        })
-
-    });
-
-    await req.json();
-
-    CargarTodo();
-
-}
-
-
-async function FiltrarGenero() {
-
-    const genero = select.value;
-
-    if (genero === "Todos") {
-
-        CargarTodo();
-
-        return;
-
-    }
-
-    const re = await fetch(`${API}/genero/${genero}`);
-
-    const resu = await re.json();
-
-    lista.innerHTML = "";
-
-    if (resu.length === 0) {
-
-        const DivNotFound = document.createElement("div");
-
-        const mensaje = document.createElement("h3");
-
-        mensaje.textContent =
-            "Todavia no hay canciones disponibles de " + genero;
-
-        DivNotFound.appendChild(mensaje);
-
-        lista.appendChild(DivNotFound);
-
-        return;
-
-    }
-
-    resu.forEach(mostrar => {
-
-        CrearTarjeta(mostrar);
-
-    });
-
-};
-
-
-
-async function BuscarUsuario() {
-
-    lista.innerHTML = "";
-
-    const buscar = BuscarUser.value.trim().toLowerCase();
-
-    if (buscar === "") return;
-
-    const resultado = await fetch(`${API_USER}/usuario/${buscar}`);
-
-    const data = await resultado.json();
-
-    if(!resultado.ok){
-        const error = data;
-
-        Swal.fire({
-
-            title: "Usuario no encontrado...",
-            icon: "question",
-            text: error.mensaje,
-            background: "#918BAD",
-            color: "#fff"
-
-
-        });
-
+    if(!request.ok){
+        alert(response.mensaje);
         return;
     }
 
-    console.log(data);
+    console.log(response);
 
-    const ContenedorBuscarUser = document.createElement("div");
+   
+    response.forEach(mostrar=> {
 
-    ContenedorBuscarUser.className = "ContainerBuscar";
-
-    const versuperfil = document.createElement("button");
-
-    versuperfil.textContent = "Ver perfil";
-
-    const NombreUsuario = document.createElement("p");
-
-    const EstadisticasBusqueda = document.createElement("div");
-
-    EstadisticasBusqueda.className = "estadisticas-busqueda";
-
-    const FondoOscuro = document.createElement("div");
-
-    FondoOscuro.className = "fondo-busqueda";
-
-    FondoOscuro.addEventListener("click", () => {
-
-        FondoOscuro.remove();
-        ContenedorBuscarUser.remove();
-
-    });
-
-    const imgUsuario = document.createElement("img");
-
-    const NumSeguidores = document.createElement("span");
-
-    NumSeguidores.textContent =
-    data.seguidores.length + " seguidores";
-
-
-    const Numseguidos = document.createElement("span");
-
-    Numseguidos.textContent =
-    data.seguidos.length + " seguidos";
-
-    NombreUsuario.textContent = data.usuario;
-
-    imgUsuario.src = `http://localhost:3000/imgPerfil/${data.FotoPerfil}`;
-    imgUsuario.width = 30;
-
-    ContenedorBuscarUser.appendChild(imgUsuario);
-    ContenedorBuscarUser.appendChild(NombreUsuario);
-
-    EstadisticasBusqueda.appendChild(NumSeguidores);
-
-    EstadisticasBusqueda.appendChild(Numseguidos);
-
-    ContenedorBuscarUser.appendChild(EstadisticasBusqueda);
-
-    ContenedorBuscarUser.appendChild(versuperfil);
-
-    document.body.appendChild(FondoOscuro);
-
-    document.body.appendChild(ContenedorBuscarUser);
-
-    if(UsuarioActivo.id === data.id){
-
-        ContenedorBuscarUser.remove();
-        FondoOscuro.remove();
-
-    }
-
-
-   versuperfil.addEventListener("click", () => {
-
-    window.location.href = `Perfiles.html?id=${data.id}`;
-
-   })
-
-
-
-
-}
-
-
-// =====================================
-// CREAR TARJETA
-// =====================================
-
-function CrearTarjeta(mostrar) {
-
-const div = document.createElement("div");
-
-const cambioColor = UsuarioActivo.id === mostrar.UserID;
-
-const titulo = document.createElement("h4");
-
-const tonalidad = document.createElement("p");
-const bpm = document.createElement("p");
-
-const username = document.createElement("span");
-
-const btnLike = document.createElement("i");
-
-const CajaComentarios = document.createElement("input");
-
-const BtnComentar = document.createElement("button");
-
-const ComentarioRow = document.createElement("div");
-
-const BtnToggleComentarios = document.createElement("button");
-
-const comentariosContenedor = document.createElement("div");
-
-const actionRow = document.createElement("div");
-
-const descargarStems = document.createElement("a");
-
-const genero = document.createElement("p");
-
-const VerPerfil = document.createElement("button");
-
-const usernameRow = document.createElement("div");
-
-// =====================================
-// CONTENEDOR DE METADATOS
-// =====================================
-
-const metaRow = document.createElement("div");
-metaRow.className = "audio-meta";
-
-// =====================================
-// INFORMACIÓN
-// =====================================
-
-titulo.textContent = mostrar.titulo;
-
-
-genero.textContent = `#${mostrar.genero}`;
-
-tonalidad.textContent =
-    "Escala - " + mostrar.tonalidad;
-
-bpm.textContent =
-    "BPM - " + mostrar.bpm + " bpm";
-
-username.textContent =
-    `Subido por: ${mostrar.usuario}`;
-
-VerPerfil.className = "view-profile-btn";
-VerPerfil.textContent = "Ver Perfil";
-
-usernameRow.className = "username-row";
-usernameRow.appendChild(username);
-
-if(cambioColor){
-
-    div.style.background = "#303042";
-    username.textContent = "Subido por ti";
-
-}
-
-// =====================================
-// METER METADATOS EN LA MISMA FILA
-// =====================================
-
-metaRow.appendChild(genero);
-metaRow.appendChild(tonalidad);
-metaRow.appendChild(bpm);
-metaRow.appendChild(usernameRow);
-
-// =====================================
-// REPRODUCTOR
-// =====================================
-
-const reproductor =
-    CrearReproductor(mostrar);
-
-// =====================================
-// LIKE
-// =====================================
-
-btnLike.innerHTML =
-    `<i class="fa-solid fa-thumbs-up"></i>`;
-
-btnLike.className = "like-button";
-
-const HayLike =
-    mostrar.UsuariosLikes.includes(
-        UsuarioActivo.usuario
-    );
-
-if (HayLike) {
-    btnLike.classList.add("liked");
-}
-
-// =====================================
-// COMENTARIOS
-// =====================================
-
-CajaComentarios.value = "";
-CajaComentarios.type = "text";
-
-CajaComentarios.placeholder =
-    "Escribe un comentario...";
-
-CajaComentarios.className =
-    "comment-input";
-
-BtnComentar.textContent =
-    "Enviar";
-
-BtnComentar.className =
-    "comment-submit";
-
-ComentarioRow.className =
-    "comment-row";
-
-ComentarioRow.appendChild(
-    CajaComentarios
-);
-
-ComentarioRow.appendChild(
-    BtnComentar
-);
-
-BtnToggleComentarios.className =
-    "comment-toggle-button";
-
-BtnToggleComentarios.textContent =
-    `Comentarios (${mostrar.comentarios.length})`;
-
-comentariosContenedor.className =
-    "comments-container hidden";
-
-if (comentariosAbiertos.has(mostrar.id)) {
-
-    comentariosContenedor.classList.remove(
-        "hidden"
-    );
-
-    BtnToggleComentarios.textContent =
-        "Ocultar comentarios";
-}
-
-const comentariosDiv =
-    document.createElement("div");
-
-comentariosDiv.className =
-    "comments-list";
-
-mostrar.comentarios.forEach(com => {
-
-    const comentario =
-        document.createElement("p");
-
-    comentario.textContent =
-        `${com.usuario}: ${com.comentario}`;
-
-    if (
-        UsuarioActivo &&
-        com.usuario === UsuarioActivo.usuario
-    ) {
-
-        comentario.classList.add(
-            "my-comment"
-        );
-
-    } else {
-
-        comentario.classList.add(
-            "other-comment"
-        );
-
-    }
-
-    comentariosDiv.appendChild(
-        comentario
-    );
-});
-
-comentariosContenedor.appendChild(
-    comentariosDiv
-);
-
-comentariosContenedor.appendChild(
-    ComentarioRow
-);
-
-BtnToggleComentarios.addEventListener(
-    "click",
-    () => {
-
-        const estaVisible =
-            comentariosContenedor
-                .classList
-                .toggle("hidden") === false;
-
-        BtnToggleComentarios.textContent =
-            estaVisible
-                ? "Ocultar comentarios"
-                : `Comentarios (${mostrar.comentarios.length})`;
-
-        if (estaVisible) {
-
-            comentariosAbiertos.add(
-                mostrar.id
-            );
-
-            comentariosDiv.scrollTop =
-                comentariosDiv.scrollHeight;
-
-        } else {
-
-            comentariosAbiertos.delete(
-                mostrar.id
-            );
-        }
-    }
-);
-
-// =====================================
-// DESCARGAR STEMS
-// =====================================
-
-descargarStems.href =
-    `http://localhost:3000/audios/${mostrar.stems}`;
-
-descargarStems.innerHTML =
-    `<i class="fa-solid fa-download"></i>`;
-
-descargarStems.download = "";
-
-descargarStems.className =
-    "download";
-
-// =====================================
-// CONSTRUIR TARJETA
-// =====================================
-
-div.appendChild(titulo);
-
-// AHORA LOS CUATRO DATOS VAN JUNTOS
-div.appendChild(metaRow);
-
-div.appendChild(reproductor);
-
-div.appendChild(
-    comentariosContenedor
-);
-
-actionRow.className =
-    "action-row";
-
-actionRow.appendChild(
-    btnLike
-);
-
-actionRow.appendChild(
-    descargarStems
-);
-
-actionRow.appendChild(
-    BtnToggleComentarios
-);
-
-div.appendChild(
-    actionRow
-);
-
-div.appendChild(
-    VerPerfil
-);
-
-lista.appendChild(
-    div
-);
-
-// =====================================
-// PERMISOS PERFIL
-// =====================================
-
-const permisos =
-    UsuarioActivo.id === mostrar.UserID;
-
-if (permisos) {
-    VerPerfil.remove();
-}
-
-// =====================================
-// PERMISOS STEMS
-// =====================================
-
-if (
-    mostrar.usuario ===
-    UsuarioActivo.usuario
-) {
-
-    descargarStems.remove();
-}
-
-// =====================================
-// EVENTO LIKE
-// =====================================
-
-btnLike.addEventListener(
-    "click",
-    () => {
-
-        MeGusta(
-            mostrar.id
-        );
-
-    }
-);
-
-// =====================================
-// EVENTO COMENTARIO
-// =====================================
-
-BtnComentar.addEventListener(
-    "click",
-    () => {
-
-        const comentario =
-            CajaComentarios.value.trim();
-
-        if (comentario === "") {
+        if(mostrar.usuario_id === UsuarioActivo){
             return;
         }
 
-        const sonido =
-            new Audio("appSound.mp3");
+        CrearTarjeta(mostrar);
 
-        sonido.play();
+    })
 
-        comentariosAbiertos.add(
-            mostrar.id
-        );
+}
 
-        Comentar(
-            mostrar.id,
-            comentario
-        );
+async function log_out(){
+    const request = await fetch(API_LOG_OUT,{
+        method: "POST",
+        credentials: "include"
+    });
 
+    const response = await request.json();
+
+    if(!request.ok){
+        alert(response.mensaje);
+        return;
     }
-);
+
+    console.log(response);
+
+    const loader = document.createElement("div");
+loader.classList.add("loader_logout");
+
+for(let i = 0; i < 5; i++){
+    const punto = document.createElement("span");
+    punto.classList.add("punto");
+    loader.appendChild(punto);
+}
+
+document.body.appendChild(loader);
+
+    setTimeout(() => {
+        window.location.href = "./LogIn.html"
+    }, 2000);
+}
 
 // =====================================
-// EVENTO VER PERFIL
+// BUSCAR USUARIO
 // =====================================
+async function BuscarUsuario() {
 
-VerPerfil.addEventListener(
-    "click",
-    () => {
+    lista_usuarios.innerHTML = "";
 
-        window.open(
-            `Perfiles.html?id=${mostrar.UserID}`,
-            "_blank"
-        );
+        if(BuscarUser.value == ""){
+    lista_usuarios.innerHTML = "";
+}
 
+    const busqueda = BuscarUser.value.trim().toLowerCase();
+
+    if(busqueda == "")return;
+
+    const request = await fetch(`${API_BUSCAR_USER}/${busqueda}`,{
+        method: "GET",
+        credentials: "include"
+    });
+
+    const response = await request.json();
+
+    if(!request.ok){
+        alert(response.mensaje);
+        return;
     }
-);
+    console.log(response);
 
+    response.forEach(mostrar=> {
+
+    const contenedor = document.createElement("div");
+
+    const contenido = document.createElement("p");
+
+    const foto = document.createElement("img");
+
+    foto.classList.add("foto_busqueda");
+
+    contenido.textContent = mostrar.nombre;
+
+    foto.src = `http://127.0.0.1:3000/imgPerfil/${mostrar.foto}`;
+
+    contenedor.appendChild(foto);
+    contenedor.appendChild(contenido);
+
+    lista_usuarios.appendChild(contenedor);
+
+    contenido.addEventListener("click", () => {
+        window.open(`Perfiles.html?id=${mostrar.id}`, "_blank");
+    })
+
+    })
+
+}
+
+// =====================================
+// FILTRAR POR GÉNERO
+// =====================================
+async function FiltrarGenero() {
+    lista.innerHTML = "";
+    const genero = select.value;
+
+    const request = await fetch(`${API_FILTRAR_GENERO}/${encodeURIComponent(genero)}`, {
+        method: "GET",
+        credentials: "include"
+    });
+
+    const response = await request.json();
+
+    if(!request.ok){
+        alert(response.mensaje);
+        return;
+    }
+
+    console.log(response, "FILTRADO");
+
+const Filtrar_UsuarioActivo = response.filter(filtra=> Number(filtra.usuario_id) !== Number(UsuarioActivo));
+
+
+    const NoHayPublicaciones = document.createElement("h3");
+    const DivNoResultados = document.createElement("div");
+
+    if (Filtrar_UsuarioActivo.length === 0) {
+
+        NoHayPublicaciones.textContent = `Todavía no hay publicaciones de ${genero}`;
+        DivNoResultados.classList.add("NoHayPublicaciones");
+        DivNoResultados.appendChild(NoHayPublicaciones);
+        lista.appendChild(DivNoResultados);
+
+        return;
+    }
+
+    Filtrar_UsuarioActivo.forEach(mostrar => {
+        CrearTarjetaFiltrado(mostrar);
+    });
+}
+
+
+async function DescargarStems (mostrar, tarjeta) {
+
+    //CONFIRMAR ANTES DE INICIAR COLABORACION : --------------------------------------
+
+    const tarjeta_confirmar = document.createElement("div");
+    tarjeta_confirmar.classList.add("tarjeta_confirmar");
+    const pregunta = document.createElement("p");
+    pregunta.textContent = "¿Deseas descargar los stems de este proyecto?";
+    const mensaje = document.createElement("p");
+    mensaje.textContent = "Al hacerlo comenzaras una colaboración y tendras la oportunidad de subir tu versión de la canción en colaboraciones";
+    const salto_linea = document.createElement("br");
+    const btn_aceptar = document.createElement("button");
+    btn_aceptar.textContent = "Aceptar";
+    const btn_cancelar = document.createElement("button");
+    btn_cancelar.textContent = "Cancelar";
+
+    const caja_botones = document.createElement("div");
+
+    caja_botones.classList.add("caja_botones");
+
+    btn_cancelar.classList.add("btn_cancelar");
+    btn_aceptar.classList.add("btn_aceptar");
+
+    tarjeta_confirmar.appendChild(pregunta, salto_linea);
+    tarjeta_confirmar.appendChild(mensaje);
+    caja_botones.appendChild(btn_aceptar);
+    caja_botones.appendChild(btn_cancelar);
+    tarjeta_confirmar.appendChild(caja_botones);
+
+    document.body.appendChild(tarjeta_confirmar);
+
+    //SI EL USUARIO CANCELA : --------------------------------------
+
+    btn_cancelar.addEventListener("click", () => {
+        tarjeta_confirmar.remove();
+        return;
+    });
+
+// SI EL USUARIO ACEPTA : --------------------------------------
+
+    btn_aceptar.addEventListener("click", async () => {
+        tarjeta_confirmar.remove();
+
+            const request = await fetch(API_COLABORACIONES, {
+        method: "POST",
+        headers: {
+            "Content-Type" : "application/json"
+        },
+        credentials: "include",
+        body: JSON.stringify({publicacion_id: mostrar.id, receptor_id: mostrar.usuario_id})
+    });
+
+    const response = await request.json();
+
+    if(!request.ok){
+        alert(response.mensaje);
+        return;
+    }
+
+    console.log(response);
+
+    colaboraciones.push({
+        id: response.result,
+        publicacion_id: mostrar.id
+    });
+
+    const enlaceDescarga = document.createElement("a");
+
+enlaceDescarga.href = `http://127.0.0.1:3000/stems/${mostrar.stems}`;
+enlaceDescarga.download = mostrar.stems;
+
+document.body.appendChild(enlaceDescarga);
+
+enlaceDescarga.click();
+
+enlaceDescarga.remove();
+
+
+const container = tarjeta.querySelector(".contenedor_descargar");
+
+
+container.remove();
+        
+    });
+
+
+}
+
+
+
+//FUNCION LIKE : --------------------------------------
+
+async function DarLike(publicacion_id, usuario_id) {
+    const request = await fetch(API_LIKE, {
+        method: "POST",
+        headers:{
+            "Content-Type" : "application/json"
+        },
+        credentials: "include",
+        body: JSON.stringify({publicacion_id, usuario_id})
+    });
+
+    const response = await request.json();
+
+    if(!request.ok){
+        alert(response.mensaje);
+        return;
+    }
+    console.log(response);
+}
+
+
+
+// FUNCIONES DOM : ----------------------------------------------------
+
+function CrearTarjeta(mostrar){
+
+    const tarjeta = document.createElement("article");
+
+    tarjeta.classList.add("tarjeta");
+
+    const titulo = document.createElement("h4");
+    const genero = document.createElement("p");
+    const bpm = document.createElement("p");
+    const tonalidad = document.createElement("p");
+    const usuario = document.createElement("p");
+    const btn_like = document.createElement("button");
+
+    titulo.textContent = mostrar.titulo;
+    genero.textContent = "#" + mostrar.genero;
+    bpm.textContent = mostrar.bpm + " " + "bpm";
+    tonalidad.textContent = mostrar.tonalidad;
+    usuario.textContent = "Subido por: " + mostrar.usuario;
+    btn_like.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-thumb-up"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M7 11v8a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1h3a4 4 0 0 0 4 -4v-1a2 2 0 0 1 4 0v5h3a2 2 0 0 1 2 2l-1 5a2 3 0 0 1 -2 2h-7a3 3 0 0 1 -3 -3" /></svg>`;
+    btn_like.classList.add("btn_like");
+
+    //CONTENEDOR INFORMACION : --------------------------
+
+    const informacion = document.createElement("div");
+    informacion.classList.add("tarjeta-info");
+
+    const contenedor_descargar = document.createElement("div");
+
+    contenedor_descargar.classList.add("contenedor_descargar");
+
+        const descargar = document.createElement("a");
+
+        descargar.classList.add("descargas");
+
+
+
+            descargar.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-download">
+	<path stroke="none" d="M0 0h24v24H0z" fill="none" />
+	<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" />
+	<path d="M7 11l5 5l5 -5" />
+	<path d="M12 4l0 12" />
+</svg>`;
+
+
+
+    descargar.classList.add("descargar");
+
+    descargar.addEventListener("click", () => {
+        DescargarStems(mostrar, tarjeta);
+    })
+
+    informacion.appendChild(titulo);
+    informacion.appendChild(genero);
+    informacion.appendChild(bpm);
+    informacion.appendChild(tonalidad);
+    informacion.appendChild(usuario);
+    contenedor_descargar.appendChild(btn_like);
+    contenedor_descargar.appendChild(descargar);
+
+    btn_like.addEventListener("click", () => {
+        DarLike(mostrar.id, mostrar.usuario_id);
+        btn_like.classList.toggle("liked");
+    })
+
+
+ const permiso = UsuarioActivo === mostrar.usuario_id;
+ const entregaRealizada = Number(mostrar.entregado_por_mi) === 1;
+
+    if(permiso || entregaRealizada){
+        descargar.remove();
+    }
+
+    if(permiso){
+        usuario.textContent = "Tu proyecto";
+        tarjeta.classList.add("dueño-tarjeta");
+    }
+
+        const colaboracion = colaboraciones.find(colaboracion=> {
+        return colaboracion.publicacion_id === mostrar.id;
+    })
+
+    //REPRODUCTOR : --------------------------------------
+
+    const reproductor = CrearReproductor(mostrar);
+
+    tarjeta.appendChild(informacion);
+    tarjeta.appendChild(reproductor);
+    tarjeta.appendChild(contenedor_descargar);
+
+        if(colaboracion){
+        descargar.remove();
+    }
+
+    lista.appendChild(tarjeta);
+
+}
+
+function CrearTarjetaFiltrado(mostrar){
+
+    const tarjeta = document.createElement("article");
+
+    tarjeta.classList.add("tarjeta");
+
+    const titulo = document.createElement("h4");
+    const genero = document.createElement("p");
+    const bpm = document.createElement("p");
+    const tonalidad = document.createElement("p");
+    const usuario = document.createElement("p");
+
+    titulo.textContent = mostrar.titulo;
+    genero.textContent = "#" + mostrar.genero;
+    bpm.textContent = mostrar.bpm + " " + "bpm";
+    tonalidad.textContent = mostrar.tonalidad;
+    usuario.textContent = "Subido por: " + mostrar.nombre;
+
+    //CONTENEDOR INFORMACION : --------------------------
+
+    const informacion = document.createElement("div");
+    informacion.classList.add("tarjeta-info");
+
+    const contenedor_descargar = document.createElement("div");
+
+    contenedor_descargar.classList.add("contenedor_descargar");
+
+        const descargar = document.createElement("a");
+
+        descargar.classList.add("descargas");
+
+
+
+            descargar.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-download">
+	<path stroke="none" d="M0 0h24v24H0z" fill="none" />
+	<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" />
+	<path d="M7 11l5 5l5 -5" />
+	<path d="M12 4l0 12" />
+</svg>`;
+
+
+
+    descargar.classList.add("descargar");
+
+    descargar.addEventListener("click", () => {
+        DescargarStems(mostrar, tarjeta);
+    })
+
+    informacion.appendChild(titulo);
+    informacion.appendChild(genero);
+    informacion.appendChild(bpm);
+    informacion.appendChild(tonalidad);
+    informacion.appendChild(usuario);
+    contenedor_descargar.appendChild(descargar);
+
+
+ const permiso = UsuarioActivo === mostrar.usuario_id;
+ const entregaRealizada = Number(mostrar.entregado_por_mi) === 1;
+
+    if(permiso || entregaRealizada){
+        descargar.remove();
+    }
+
+    if(permiso){
+        usuario.textContent = "Tu proyecto";
+        tarjeta.classList.add("dueño-tarjeta");
+    }
+
+        const colaboracion = colaboraciones.find(colaboracion=> {
+        return colaboracion.publicacion_id === mostrar.id;
+    })
+
+    //REPRODUCTOR : --------------------------------------
+
+    const reproductor = CrearReproductor(mostrar);
+
+    tarjeta.appendChild(informacion);
+    tarjeta.appendChild(reproductor);
+    tarjeta.appendChild(contenedor_descargar);
+
+        if(colaboracion){
+        descargar.remove();
+    }
+
+    lista.appendChild(tarjeta);
 
 }

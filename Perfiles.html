@@ -10,7 +10,7 @@
     >
 
     <link rel="stylesheet" href="StyleMyProfile.css">
-    <link rel="stylesheet" href="reproductor.css">
+    <link rel="stylesheet" href="PerfilPublico.css">
 
     <link
         rel="stylesheet"
@@ -26,11 +26,15 @@
     <title>Perfil | STEMFY</title>
 </head>
 
-<body>
+<body class="public-profile-theme">
 
-    <div class="lista" id="lista"></div>
+    <main class="lista" id="lista" aria-live="polite">
+        <div class="loading-state" role="status">
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <p>Cargando perfil...</p>
+        </div>
+    </main>
 
-    <script src="Reproductor.js"></script>
     <script src="Perfiles.js"></script>
 
 </body>

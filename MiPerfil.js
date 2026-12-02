@@ -1,1361 +1,297 @@
-// =====================================
-// VARIABLES GLOBALES
-// =====================================
+const API_BASE = "http://127.0.0.1:3000";
+const API_EDITAR_DESC = "http://127.0.0.1:3000/editar_descripcion";
+const API_ELIMINAR_PUBLI = "http://127.0.0.1:3000/eliminar_publicacion";
+const lista = document.getElementById("lista");
 
-const UsuarioActivo =
-    JSON.parse(localStorage.getItem("UsuarioActivo"));
+document.addEventListener("DOMContentLoaded", cargarPerfil);
 
-const API_USER =
-    "http://localhost:3000/usuarios";
+async function solicitarJson(ruta) {
+    const respuesta = await fetch(`${API_BASE}${ruta}`, {
+        credentials: "include"
+    });
+    const datos = await respuesta.json();
 
-const API =
-    "http://localhost:3000/looperman";
+    if (!respuesta.ok) {
+        throw new Error(datos.mensaje || "No se han podido cargar los datos.");
+    }
 
-const API_NOTI = "http://localhost:3000/notificaciones";    
-
-const lista =
-    document.getElementById("lista");
-
-const id =
-    UsuarioActivo.id;
-
-
-// =====================================
-// EVENTOS
-// =====================================
-
-window.addEventListener(
-    "DOMContentLoaded",
-    CargarMiPerfil
-);
-
-
-// =====================================
-// PETICIONES
-// =====================================
-
-async function CargarMiPerfil() {
-
-    lista.innerHTML = "";
-
-    const resultado =
-        await fetch(
-            `${API_USER}/MiPerfil/${id}`
-        );
-
-    const data =
-        await resultado.json();
-
-    console.log(data);
-
-
-    const project =
-        await MisTemas();
-
-
-    CrearTarjeta(
-        data,
-        project
-    );
-
+    return datos;
 }
 
+async function cargarPerfil() {
+   lista.innerHTML = "";
+    try {
+        const [usuario, publicaciones] = await Promise.all([
+            solicitarJson("/MiPerfil"),
+            solicitarJson("/mis-publicaciones")
+        ]);
 
-// =====================================
-// EDITAR PERFIL
-// =====================================
+        if (!Array.isArray(publicaciones)) {
+            throw new Error("La respuesta de publicaciones no es válida.");
+        }
 
-async function Editar(id, PerfilEditado) {
+        mostrarPerfil(usuario, publicaciones);
+    } catch (error) {
+        mostrarError(error.message);
+    }
+}
 
-    const result =
-        await fetch(
-            `${API_USER}/EditarPerfil/${id}`,
-            {
-                method: "PUT",
+async function SetChanges(descripcion){
+   const request = await fetch(API_EDITAR_DESC,{
+      method: "PATCH",
+      headers:{
+         "Content-Type" : "application/json"
+      },
+      credentials: "include",
+      body: JSON.stringify({descripcion: descripcion})
+   });
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
+   const response = await request.json();
 
-                body: JSON.stringify({
-                    PerfilEditado:
-                        PerfilEditado
-                })
-            }
-        );
+   if(!request.ok){
+      alert(response.mensaje);
+      return;
+   }
 
+   console.log(response);
 
-    const appData =
-        await result.json();
+   cargarPerfil();
+}
 
-    console.log(appData);
+function mostrarPerfil(usuario, publicaciones) {
+    lista.replaceChildren();
 
-        if (!result.ok) {
+    const encabezado = document.createElement("header");
+    encabezado.className = "topbar";
+    encabezado.innerHTML = `
+        <a class="brand" href="looperman.html" aria-label="STEMFY, explorar">
+            <span class="brand-mark"><i class="fa-solid fa-wave-square" aria-hidden="true"></i></span>
+            <span>STEMFY</span>
+        </a>
+        <nav class="topbar-nav" aria-label="Navegación principal">
+            <a href="looperman.html"><i class="fa-solid fa-compass" aria-hidden="true"></i> Explorar</a>
+            <a class="nav-current" href="MiPerfil.html" aria-current="page"><i class="fa-regular fa-user" aria-hidden="true"></i> Mi perfil</a>
+        </nav>`;
+    lista.appendChild(encabezado);
 
-        const error = appData;
+    const bienvenida = document.createElement("section");
+    bienvenida.className = "welcome";
+    const eyebrow = document.createElement("p");
+    eyebrow.className = "eyebrow";
+    eyebrow.textContent = "TU ESPACIO CREATIVO";
+    const title = document.createElement("h1");
+    title.textContent = "Mi perfil";
+    const subtitle = document.createElement("p");
+    subtitle.className = "welcome-copy";
+    subtitle.textContent = "Tu identidad y todo lo que has compartido con la comunidad, en un solo lugar.";
+    bienvenida.append(eyebrow, title, subtitle);
+    lista.appendChild(bienvenida);
 
-        alert(error.mensaje);
+    const card = document.createElement("section");
+    card.className = "profile-card";
+    card.setAttribute("aria-label", "Información de tu perfil");
 
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    if (usuario.foto) {
+        const imagen = document.createElement("img");
+        imagen.src = `${API_BASE}/imgPerfil/${encodeURIComponent(usuario.foto)}`;
+        imagen.alt = `Foto de perfil de ${usuario.nombre || "usuario"}`;
+        imagen.onerror = () => {
+            imagen.remove();
+            avatar.textContent = iniciales(usuario.nombre);
+        };
+        avatar.appendChild(imagen);
+    } else {
+        avatar.textContent = iniciales(usuario.nombre);
+    }
+
+    const info = document.createElement("div");
+    info.className = "profile-info";
+    const name = document.createElement("h2");
+    name.textContent = usuario.nombre || "Usuario STEMFY";
+    const email = document.createElement("p");
+    email.className = "profile-email";
+    email.innerHTML = '<i class="fa-regular fa-envelope" aria-hidden="true"></i>';
+    email.append(document.createTextNode(` ${usuario.email || "Correo no disponible"}`));
+    const description = document.createElement("p");
+    description.className = "profile-description";
+    description.textContent = usuario.descripcion || "Todavía no has añadido una descripción a tu perfil.";
+    const BtnAñadirDescripcion = document.createElement("button");
+    BtnAñadirDescripcion.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>`;
+    BtnAñadirDescripcion.classList.add("btn_edit");
+    info.append(name, email, description, BtnAñadirDescripcion);
+    card.append(avatar, info);
+    lista.appendChild(card);
+
+    BtnAñadirDescripcion.addEventListener("click", () => {
+      const input_descripcion = document.createElement("input");
+      const btn_editar = document.createElement("button");
+      btn_editar.textContent = "Guardar cambios";
+
+      info.append(input_descripcion, btn_editar);
+
+      btn_editar.addEventListener("click", () => {
+         const descripcion = input_descripcion.value.trim().toLowerCase();
+
+         if(descripcion == ""){
+            input_descripcion.remove();
+            btn_editar.remove();
+            return;
+         };
+
+         SetChanges(descripcion);
+      })
+
+    })
+
+    const sectionHeader = document.createElement("div");
+    sectionHeader.className = "section-heading";
+    const sectionTitle = document.createElement("div");
+    sectionTitle.innerHTML = `
+        <p class="eyebrow">TU CATÁLOGO</p>
+        <h2><i class="fa-solid fa-music" aria-hidden="true"></i> Publicaciones</h2>`;
+    const count = document.createElement("span");
+    count.className = "count-badge";
+    count.textContent = `${publicaciones.length} ${publicaciones.length === 1 ? "proyecto" : "proyectos"}`;
+    sectionHeader.append(sectionTitle, count);
+    lista.appendChild(sectionHeader);
+
+    if (publicaciones.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.innerHTML = `
+            <span class="empty-icon"><i class="fa-solid fa-headphones-simple" aria-hidden="true"></i></span>
+            <h3>Aún no hay publicaciones</h3>
+            <p>Cuando compartas tu primera maqueta, aparecerá aquí.</p>`;
+        lista.appendChild(empty);
         return;
-
     }
 
-    await CargarMiPerfil();
-
+    const grid = document.createElement("div");
+    grid.className = "publication-grid";
+    publicaciones.forEach(publicacion => grid.appendChild(crearTarjeta(publicacion)));
+    lista.appendChild(grid);
 }
 
+async function EliminarPublicacion(id){
 
-// =====================================
-// MIS TEMAS
-// =====================================
-
-async function MisTemas() {
-
-    const req =
-        await fetch(
-            `${API}/MisTemas/${UsuarioActivo.id}`
-        );
-
-    const res =
-        await req.json();
-
-
-    console.log(
-        "Mis temas:",
-        res
-    );
-
-
-    if (!req.ok) {
-
-        alert(
-            res.mensaje
-        );
-
-        return [];
-
-    }
-
-
-    return res;
-
-};
-
-
-
-async function EliminarTema (id){
-    
-    const request = await fetch(`${API}/${id}`, {
+    const request = await fetch(`${API_ELIMINAR_PUBLI}/${encodeURIComponent(id)}`,{
 
         method: "DELETE",
-        headers: {
-
-            "Content-Type" : "application/json"
-
-        },
+        credentials:"include"
 
     });
 
     const response = await request.json();
 
+    if(!request.ok){
+        alert(response.mensaje);
+        return;
+    }
+
     console.log(response);
 
-    if(!request.ok){
-
-        const error = response;
-
-        alert(error.mensaje);
-
-        return;
-
-    }
-
-    CargarMiPerfil();
-
-};
-
-
-//NOTIFICACIONES :
-
-async function CargarNotificaciones(id, indicadorNotificaciones) {
-
-    const reques =
-        await fetch(`${API_NOTI}/${id}`);
-
-    const resp =
-        await reques.json();
-
-        console.log("🔔 NOTIFICACIONES RECIBIDAS:", resp);
-
-    const SinLeer = resp.some(notifi=> notifi.leida === false);
-    
-    if(SinLeer){
-
-        indicadorNotificaciones.style.display = "block";
-
-
-    }else{
-
-        indicadorNotificaciones.style.display = "none";
-
-    }
-
-
-    // =====================================
-    // COMPROBAR SI YA EXISTE EL PANEL
-    // =====================================
-
-    const panel =
-        document.querySelector(".notificaciones-panel");
-
-
-    if (!panel) {
-
-        // =====================================
-        // CREAR PANEL
-        // =====================================
-
-        const CajaNotificaciones =
-            document.createElement("div");
-
-        CajaNotificaciones.className =
-            "notificaciones-panel";
-
-
-        // =====================================
-        // TÍTULO
-        // =====================================
-
-        const titulo =
-            document.createElement("h2");
-
-        titulo.textContent =
-            "Notificaciones";
-
-        CajaNotificaciones.appendChild(
-            titulo
-        );
-
-
-        // =====================================
-        // MOSTRAR NOTIFICACIONES
-        // =====================================
-
-       for (const noti of resp) {
-
-        console.log("👉 NOTIFICACIÓN:", noti);
-
-            const pedir =
-                await fetch(
-                    `${API_USER}/perfiles/${noti.emisor}`
-                );
-
-            const recibir =
-                await pedir.json();
-
-            if(UsuarioActivo.usuario === recibir.usuario){
-
-                continue;
-            }    
-
-                 console.log("👤 EMISOR:", recibir);
-
-
-            const itemNotificacion = document.createElement("div");
-
-            itemNotificacion.className = "notificacion-item";    
-
-
-            const notificacion =
-                document.createElement("p");
-
-            const imgPerfilNoti =
-                document.createElement("img");
-
-
-                //NOTIFICACION FOLLOW : --------------------------------------------------------------------------------------------------------------------------------
-
-
-                if(noti.tipo === "follow"){
-
-                notificacion.textContent =
-                recibir.usuario +
-                " ha comenzado a seguirte";
-
-
-            imgPerfilNoti.src =
-                `http://localhost:3000/imgPerfil/${recibir.FotoPerfil}`;
-
-            imgPerfilNoti.alt =
-                recibir.usuario;
-
-
-                //NOTIFICACION LIKE :----------------------------------------------------------------------------------------------------------------------------------
-
-
-            }else if(noti.tipo === "like"){
-
-                const pedirTema = await fetch(`${API}/${noti.audioID}`);
-                const RecibirTema  = await pedirTema.json();
-
-                 console.log("🎵 AUDIO:", RecibirTema);
-
-                notificacion.textContent = "A" + " " + recibir.usuario + " " + "le ha gustado tu maqueta :" + " " + RecibirTema.titulo;
-
-                imgPerfilNoti.src =
-                `http://localhost:3000/imgPerfil/${recibir.FotoPerfil}`;
-
-                imgPerfilNoti.alt =
-                recibir.usuario;
-
-
-                //NOTIFICACION COMENTARIO : ---------------------------------------------------------------------------------------------------------------------------
-
-
-            }else if (noti.tipo === "comentario"){
-
-                const PedirComment = await fetch(`${API}/${noti.audioID}`);
-
-                const RecibirComment = await PedirComment.json();
-
-                notificacion.textContent = recibir.usuario + " " + "ha comentado en tu maqueta : " + " " + RecibirComment.titulo;
-
-
-                imgPerfilNoti.src =
-                `http://localhost:3000/imgPerfil/${recibir.FotoPerfil}`;
-
-                imgPerfilNoti.alt =
-                recibir.usuario;
-
-            }
-
-
-       itemNotificacion.appendChild(imgPerfilNoti);
-       itemNotificacion.appendChild(notificacion);
-
-       CajaNotificaciones.appendChild(itemNotificacion);
-
-        };
-
-
-        // =====================================
-        // MOSTRAR PANEL
-        // =====================================
-
-        document.body.appendChild(
-            CajaNotificaciones
-        );
-
-        setTimeout(() => {
-    CajaNotificaciones.classList.add("mostrar");
-}, 100);
-
-    }else{
-
-        panel.remove();
-
-
-
-    }
 
 }
 
+function crearTarjeta(publicacion) {
+    const card = document.createElement("article");
+    card.className = "publication-card";
 
-// =====================================
-// CREAR TARJETA DE PROYECTO
-// =====================================
+    const eliminar_publi = document.createElement("button");
 
-function CrearTarjetaTemas(
-    mostrar,
-    contenedor
-) {
+    eliminar_publi.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-trash"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>`;
 
+    const heading = document.createElement("div");
+    heading.className = "publication-heading";
+    const icon = document.createElement("span");
+    icon.className = "publication-icon";
+    icon.innerHTML = '<i class="fa-solid fa-music" aria-hidden="true"></i>';
+    const title = document.createElement("h3");
+    title.textContent = publicacion.titulo || "Proyecto sin título";
+    heading.append(icon, title, eliminar_publi);
 
-    const div2 =
-        document.createElement("div");
-
-    div2.className =
-        "proyecto-card";
-
-
-        const BtnEliminarTema = document.createElement("button");
-
-        BtnEliminarTema.type = "button";
-
-        BtnEliminarTema.innerHTML = `<i class="fa-solid fa-trash"></i>`;
-
-        BtnEliminarTema.className = "BtnEliminar";
-
-    const info =
-        document.createElement("div");
-
-    info.className =
-        "proyecto-info";
-
-
-    const titulo =
-        document.createElement("h3");
-
-    titulo.textContent =
-        mostrar.titulo;
-
-
-    const detalles =
-        document.createElement("div");
-
-    detalles.className =
-        "proyecto-detalles";
-
-
-    const genero =
-        document.createElement("span");
-
-    genero.innerHTML =
-        `<i class="fa-solid fa-hashtag"></i> ${mostrar.genero}`;
-
-
-    const tonalidad =
-        document.createElement("span");
-
-    tonalidad.innerHTML =
-        `<i class="fa-solid fa-music"></i> ${mostrar.tonalidad}`;
-
-
-    const bpm =
-        document.createElement("span");
-
-    bpm.innerHTML =
-        `<i class="fa-solid fa-wave-square"></i> ${mostrar.bpm} BPM`;
-
-
-    const likes =
-        document.createElement("span");
-
-    likes.innerHTML =
-        `<i class="fa-solid fa-heart"></i> ${mostrar.likes}`;
-
-
-    detalles.appendChild(
-        genero
-    );
-
-    detalles.appendChild(
-        tonalidad
-    );
-
-    detalles.appendChild(
-        bpm
-    );
-
-    detalles.appendChild(
-        likes
-    );
-
-    detalles.appendChild(
-        BtnEliminarTema
-    );
-
-
-    info.appendChild(
-        titulo
-    );
-
-    info.appendChild(
-        detalles
-    );
-
-
-    const reproductor =
-        CrearReproductor(
-            mostrar
-        );
-
-
-    div2.appendChild(
-        info
-    );
-
-    div2.appendChild(
-        reproductor
-    );
-
-    contenedor.appendChild(
-        div2
-    );
-
-    BtnEliminarTema.addEventListener("click", () => {
- Swal.fire({
-    title: "¿Estas seguro?",
-    text: "Esta acción no se puede deshacer.",
-    icon: "warning",
-     background: "#12121a",
-    color: "#f5f5f7",
-    showCancelButton: true,
-    confirmButtonText: "Sí, eliminar",
-    cancelButtonText: "Cancelar"
-    }).then((result) => {
-
-        if(result.isConfirmed){
-            EliminarTema(mostrar.id);
-        }
-
+    const details = document.createElement("div");
+    details.className = "publication-meta";
+    [
+        ["fa-layer-group", publicacion.genero || "Sin género"],
+        ["fa-gauge-high", publicacion.bpm ? `${publicacion.bpm} BPM` : "BPM —"],
+        ["fa-music", publicacion.tonalidad || "Tonalidad —"]
+    ].forEach(([iconClass, text]) => {
+        const tag = document.createElement("span");
+        tag.innerHTML = `<i class="fa-solid ${iconClass}" aria-hidden="true"></i>`;
+        tag.append(document.createTextNode(` ${text}`));
+        details.appendChild(tag);
     });
 
+    card.append(heading, details);
+
+    if (publicacion.audio) {
+        const player = document.createElement("audio");
+        player.className = "audio-player";
+        player.controls = true;
+        player.preload = "none";
+        player.src = `${API_BASE}/audios/${encodeURIComponent(publicacion.audio)}`;
+        player.setAttribute("aria-label", `Reproducir ${publicacion.titulo || "publicación"}`);
+        card.appendChild(player);
+    }
+
+    const date = formatearFecha(publicacion.fecha_publicacion);
+    if (date) {
+        const dateLabel = document.createElement("p");
+        dateLabel.className = "publication-date";
+        dateLabel.innerHTML = '<i class="fa-regular fa-calendar" aria-hidden="true"></i>';
+        dateLabel.append(document.createTextNode(` ${date}`));
+        card.appendChild(dateLabel);
+    }
+
+    eliminar_publi.addEventListener("click", () => {
+        EliminarPublicacion(publicacion.id);
     })
 
+    return card;
 }
 
-
-// =====================================
-// CREAR PERFIL
-// =====================================
-
-function CrearTarjeta(
-    data,
-    project
-) {
-
-    const div =
-        document.createElement("div");
-
-    div.className =
-        "profile-card";
-
-
-    // =====================================
-    // CABECERA
-    // =====================================
-
-    const rol = document.createElement("p");
-
-    rol.textContent = data.rol;
-
-    rol.className = "rol-target";
-
-    const perfilContainer =
-        document.createElement("div");
-
-    perfilContainer.className =
-        "perfil-container";
-
-
-    const imgContainer =
-        document.createElement("div");
-
-    imgContainer.className =
-        "perfil-img-container";
-
-
-    const img =
-        document.createElement("img");
-
-    img.src =
-        `http://localhost:3000/imgPerfil/${data.FotoPerfil}`;
-
-    img.alt =
-        data.usuario;
-
-    img.className =
-        "perfil-img";
-
-
-    const onlineIndicator =
-        document.createElement("span");
-
-    onlineIndicator.className =
-        "online-indicator";
-
-
-    imgContainer.appendChild(
-        img
-    );
-
-    imgContainer.appendChild(
-        onlineIndicator
-    );
-
-
-    // =====================================
-    // INFORMACIÓN PRINCIPAL
-    // =====================================
-
-    const perfilInfo =
-        document.createElement("div");
-
-    perfilInfo.className =
-        "perfil-info";
-
-
-    const VerNotificaciones = document.createElement("button");
-    
-    VerNotificaciones.innerHTML = `<i class="fa-solid fa-bell"></i>`;
-
-    VerNotificaciones.type = "button";
-
-    VerNotificaciones.className = "BtnNotificaciones";
-
-
-    const indicadorNotificaciones = document.createElement("span");
-
-indicadorNotificaciones.className = "notificaciones-sin-leer";
-
-VerNotificaciones.appendChild(indicadorNotificaciones);
-
-
-    const username =
-        document.createElement("h1");
-
-    username.textContent =
-        data.usuario;
-
-
-    const ubicacion =
-        document.createElement("p");
-
-    ubicacion.className =
-        "profile-location";
-
-    ubicacion.textContent =
-        "📍 " + data.ubicacion;
-
-
-    const descripcion =
-        document.createElement("p");
-
-    descripcion.className =
-        "profile-description";
-
-    descripcion.textContent =
-        data.descripcion;
-
-
-    perfilInfo.appendChild(
-        username
-    );
-
-    perfilInfo.appendChild(
-        ubicacion
-    );
-
-    perfilInfo.appendChild(
-        descripcion
-    );
-
-    perfilInfo.appendChild(
-        rol
-    );
-
-
-    perfilContainer.appendChild(
-        imgContainer
-    );
-
-    perfilContainer.appendChild(
-        perfilInfo
-    );
-
-    perfilInfo.appendChild(
-        VerNotificaciones
-    );
-
-
-    VerNotificaciones.addEventListener("click", async () => {
-
-        await CargarNotificaciones(UsuarioActivo.id, indicadorNotificaciones);
-
-
-        const resultado = await fetch(`${API_NOTI}/leer/${UsuarioActivo.id}`, {
-
-            method: "PUT"
-
-        });
-
-        const dating = await resultado.json();
-
-        console.log(dating);
-
-
-    });
-
-
-    // =====================================
-    // ESTADÍSTICAS
-    // =====================================
-
-    const stats =
-        document.createElement("div");
-
-    stats.className =
-        "profile-stats";
-
-
-    function CrearEstadistica(
-        numero,
-        texto
-    ) {
-
-        const caja =
-            document.createElement("div");
-
-        caja.className =
-            "stat";
-
-
-        const valor =
-            document.createElement("strong");
-
-        valor.textContent =
-            numero;
-
-
-        const nombre =
-            document.createElement("span");
-
-        nombre.textContent =
-            texto;
-
-
-        caja.appendChild(
-            valor
-        );
-
-        caja.appendChild(
-            nombre
-        );
-
-
-        return caja;
-
-    }
-
-
-    stats.appendChild(
-        CrearEstadistica(
-            data.seguidores.length,
-            "Seguidores"
-        )
-    );
-
-
-    stats.appendChild(
-        CrearEstadistica(
-            data.seguidos.length,
-            "Siguiendo"
-        )
-    );
-
-
-    stats.appendChild(
-        CrearEstadistica(
-            project.length,
-            "Proyectos"
-        )
-    );
-
-
-    // =====================================
-    // BOTÓN EDITAR
-    // =====================================
-
-    const EditarPerfil =
-        document.createElement("button");
-
-    EditarPerfil.className =
-        "btn-editar-perfil";
-
-    EditarPerfil.type =
-        "button";
-
-    EditarPerfil.textContent =
-        "Editar perfil";
-
-
-    // =====================================
-    // INFORMACIÓN
-    // =====================================
-
-    const infoSection =
-        document.createElement("div");
-
-    infoSection.className =
-        "profile-info-section";
-
-
-    const infoTitulo =
-        document.createElement("h2");
-
-    infoTitulo.textContent =
-        "Información";
-
-
-    const email =
-        document.createElement("p");
-
-    email.innerHTML =
-        `<span>✉</span> ${data.email}`;
-
-
-    infoSection.appendChild(
-        infoTitulo
-    );
-
-    infoSection.appendChild(
-        email
-    );
-
-
-    // =====================================
-    // PROYECTOS
-    // =====================================
-
-    const proyectos =
-        document.createElement("section");
-
-    proyectos.className =
-        "profile-projects";
-
-    proyectos.id =
-        "mis-proyectos";
-
-
-    const proyectosTitulo =
-        document.createElement("h2");
-
-    proyectosTitulo.textContent =
-        "Mis Proyectos";
-
-
-    const proyectosLista =
-        document.createElement("div");
-
-    proyectosLista.className =
-        "proyectos-lista";
-
-    proyectosLista.id =
-        "proyectos-lista";
-
-
-    proyectos.appendChild(
-        proyectosTitulo
-    );
-
-    proyectos.appendChild(
-        proyectosLista
-    );
-
-
-    // =====================================
-    // CONSTRUIR PERFIL
-    // =====================================
-
-    div.appendChild(
-        perfilContainer
-    );
-
-    div.appendChild(
-        stats
-    );
-
-    div.appendChild(
-        EditarPerfil
-    );
-
-    div.appendChild(
-        infoSection
-    );
-
-    div.appendChild(
-        proyectos
-    );
-
-
-    lista.appendChild(
-        div
-    );
-
-
-    // =====================================
-    // MOSTRAR PROYECTOS
-    // =====================================
-
-    const contenedor =
-        document.getElementById(
-            "proyectos-lista"
-        );
-
-
-    if (
-        !Array.isArray(project) ||
-        project.length === 0
-    ) {
-
-        const mensaje =
-            document.createElement("p");
-
-        mensaje.className =
-            "proyectos-vacio";
-
-        mensaje.textContent =
-            "Aquí aparecerán tus proyectos y colaboraciones.";
-
-
-        contenedor.appendChild(
-            mensaje
-        );
-
-    } else {
-
-        project.forEach(
-            mostrar => {
-
-                CrearTarjetaTemas(
-                    mostrar,
-                    contenedor
-                );
-
-            }
-        );
-
-    }
-
-
-    // =====================================
-    // ABRIR MODAL
-    // =====================================
-
-    EditarPerfil.addEventListener(
-        "click",
-        () => {
-
-            // Evitar duplicados
-
-            if (
-                document.querySelector(
-                    ".editar-overlay"
-                )
-            ) {
-
-                return;
-
-            }
-
-
-            // =====================================
-            // OVERLAY
-            // =====================================
-
-            const overlay =
-                document.createElement("div");
-
-            overlay.className =
-                "editar-overlay";
-
-
-            // =====================================
-            // MODAL
-            // =====================================
-
-            const modal =
-                document.createElement("div");
-
-            modal.className =
-                "editar-container";
-
-
-            // =====================================
-            // CABECERA
-            // =====================================
-
-            const cabecera =
-                document.createElement("div");
-
-            cabecera.className =
-                "editar-header";
-
-
-            const tituloModal =
-                document.createElement("h2");
-
-            tituloModal.textContent =
-                "Editar perfil";
-
-
-            // =====================================
-            // BOTÓN X
-            // =====================================
-
-            const cerrar =
-                document.createElement("button");
-
-            cerrar.className =
-                "cerrar-editar";
-
-            cerrar.type =
-                "button";
-
-            cerrar.setAttribute(
-                "aria-label",
-                "Cerrar"
-            );
-
-            cerrar.innerHTML =
-                "&times;";
-
-
-            cabecera.appendChild(
-                tituloModal
-            );
-
-            cabecera.appendChild(
-                cerrar
-            );
-
-
-            // =====================================
-            // CAMPO USUARIO
-            // =====================================
-
-            const CampoUsuario =
-                document.createElement("input");
-
-            CampoUsuario.type =
-                "text";
-
-            CampoUsuario.placeholder =
-                "Nombre de usuario";
-
-            CampoUsuario.value =
-                data.usuario;
-
-
-            // =====================================
-            // CAMPO UBICACIÓN
-            // =====================================
-
-            const CampoUbicacion =
-                document.createElement("input");
-
-            CampoUbicacion.type =
-                "text";
-
-            CampoUbicacion.placeholder =
-                "Ubicación";
-
-            CampoUbicacion.value =
-                data.ubicacion;
-
-
-            // =====================================
-            // CAMPO DESCRIPCIÓN
-            // =====================================
-
-            const CampoDescripcion =
-                document.createElement("textarea");
-
-            CampoDescripcion.placeholder =
-                "Descripción";
-
-            CampoDescripcion.value =
-                data.descripcion;
-
-
-            // =====================================
-            // BOTÓN GUARDAR
-            // =====================================
-
-            const BtnModificar =
-                document.createElement("button");
-
-            BtnModificar.className =
-                "btn-guardar-perfil";
-
-            BtnModificar.type =
-                "button";
-
-            BtnModificar.textContent =
-                "Guardar cambios";
-
-
-            // =====================================
-            // CONSTRUIR MODAL
-            // =====================================
-
-            modal.appendChild(
-                cabecera
-            );
-
-            modal.appendChild(
-                CampoUsuario
-            );
-
-            modal.appendChild(
-                CampoUbicacion
-            );
-
-            modal.appendChild(
-                CampoDescripcion
-            );
-
-            modal.appendChild(
-                BtnModificar
-            );
-
-
-            overlay.appendChild(
-                modal
-            );
-
-            document.body.appendChild(
-                overlay
-            );
-
-
-            // =====================================
-            // BLOQUEAR SCROLL
-            // =====================================
-
-            document.body.style.overflow =
-                "hidden";
-
-
-            // =====================================
-            // ANIMACIÓN
-            // =====================================
-
-            requestAnimationFrame(
-                () => {
-
-                    overlay.classList.add(
-                        "editar-overlay-visible"
-                    );
-
-                }
-            );
-
-
-            // =====================================
-            // CERRAR MODAL
-            // =====================================
-
-            function CerrarModal() {
-
-                overlay.classList.remove(
-                    "editar-overlay-visible"
-                );
-
-                document.body.style.overflow =
-                    "";
-
-
-                document.removeEventListener(
-                    "keydown",
-                    EscCerrar
-                );
-
-
-                setTimeout(
-                    () => {
-
-                        if (
-                            overlay.parentNode
-                        ) {
-
-                            overlay.remove();
-
-                        }
-
-                    },
-                    200
-                );
-
-            }
-
-
-            // =====================================
-            // BOTÓN X
-            // =====================================
-
-            cerrar.addEventListener(
-                "click",
-                CerrarModal
-            );
-
-
-            // =====================================
-            // CLIC FUERA
-            // =====================================
-
-            overlay.addEventListener(
-                "click",
-                (e) => {
-
-                    if (
-                        e.target === overlay
-                    ) {
-
-                        CerrarModal();
-
-                    }
-
-                }
-            );
-
-
-            // =====================================
-            // ESC
-            // =====================================
-
-            function EscCerrar(e) {
-
-                if (
-                    e.key === "Escape"
-                ) {
-
-                    CerrarModal();
-
-                }
-
-            }
-
-
-            document.addEventListener(
-                "keydown",
-                EscCerrar
-            );
-
-
-            // =====================================
-            // GUARDAR CAMBIOS
-            // =====================================
-
-            BtnModificar.addEventListener(
-                "click",
-                async () => {
-
-                    const usern =
-                        CampoUsuario.value
-                            .trim()
-                            .toLowerCase();
-
-
-                    const ubi =
-                        CampoUbicacion.value
-                            .trim();
-
-
-                    const descrip =
-                        CampoDescripcion.value
-                            .trim();
-
-
-                    // =====================================
-                    // VALIDACIÓN
-                    // =====================================
-
-                    if (
-                        usern === "" ||
-                        ubi === "" ||
-                        descrip === ""
-                    ) {
-
-                        return;
-
-                    }
-
-
-                    const PerfilEditado = {
-
-                        usern:
-                            usern,
-
-                        ubi:
-                            ubi,
-
-                        descrip:
-                            descrip
-
-                    };
-
-
-                    // =====================================
-                    // ESTADO GUARDANDO
-                    // =====================================
-
-                    BtnModificar.disabled =
-                        true;
-
-                    BtnModificar.textContent =
-                        "Guardando...";
-
-
-                    try {
-
-                        await Editar(
-                            data.id,
-                            PerfilEditado
-                        );
-
-
-                        // =====================================
-                        // ACTUALIZAR USUARIO ACTIVO
-                        // =====================================
-
-                        if (
-                            UsuarioActivo
-                        ) {
-
-                            UsuarioActivo.usuario =
-                                usern;
-
-                            localStorage.setItem(
-                                "UsuarioActivo",
-                                JSON.stringify(
-                                    UsuarioActivo
-                                )
-                            );
-
-                        }
-
-
-                        // =====================================
-                        // CERRAR MODAL
-                        // =====================================
-
-                        CerrarModal();
-
-
-                    } catch (error) {
-
-                        console.error(
-                            "Error al guardar el perfil:",
-                            error
-                        );
-
-
-                        BtnModificar.disabled =
-                            false;
-
-                        BtnModificar.textContent =
-                            "Guardar cambios";
-
-
-                        alert(
-                            "No se han podido guardar los cambios."
-                        );
-
-                    }
-
-                }
-            );
-
-
-            // =====================================
-            // FOCUS
-            // =====================================
-
-            CampoUsuario.focus();
-
-        }
-    );
-
+function iniciales(nombre) {
+    const palabras = (nombre || "STEMFY").trim().split(/\s+/).filter(Boolean);
+    return palabras.slice(0, 2).map(palabra => palabra[0].toUpperCase()).join("");
+}
+
+function formatearFecha(fecha) {
+    if (!fecha) return "";
+    const valor = new Date(fecha);
+    if (Number.isNaN(valor.getTime())) return "";
+    return new Intl.DateTimeFormat("es-ES", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+    }).format(valor);
+}
+
+function mostrarError(mensaje) {
+    lista.replaceChildren();
+
+    const error = document.createElement("section");
+    error.className = "error-state";
+    const icon = document.createElement("span");
+    icon.className = "error-icon";
+    icon.innerHTML = '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>';
+    const title = document.createElement("h1");
+    title.textContent = "No se pudo cargar tu perfil";
+    const detail = document.createElement("p");
+    detail.textContent = mensaje;
+    const actions = document.createElement("div");
+    actions.className = "error-actions";
+    const retry = document.createElement("button");
+    retry.className = "primary-button";
+    retry.type = "button";
+    retry.textContent = "Intentar de nuevo";
+    retry.addEventListener("click", cargarPerfil);
+    const login = document.createElement("a");
+    login.href = "LogIn.html";
+    login.textContent = "Iniciar sesión";
+    actions.append(retry, login);
+    error.append(icon, title, detail, actions);
+    lista.appendChild(error);
 }

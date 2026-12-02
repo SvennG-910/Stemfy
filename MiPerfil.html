@@ -1,24 +1,24 @@
 <!DOCTYPE html>
+
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
-
-    <link
-    rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
->
-
-    <link rel="stylesheet" href="StyleMyProfile.css">
-    <link rel="stylesheet" href="reproductor.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mi Perfil</title>
+    <meta name="theme-color" content="#08080a">
+    <title>Mi perfil | STEMFY</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="StyleMyProfile.css">
 </head>
-<body>
-    
-    <div class="lista" id="lista"></div>
 
-    <script src="Reproductor.js"></script>
+<body>
+    <main class="lista" id="lista" aria-live="polite">
+        <div class="loading-state" role="status">
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <p>Cargando tu espacio...</p>
+        </div>
+    </main>
     <script src="MiPerfil.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </body>
+
 </html>

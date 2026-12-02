@@ -1,3 +1,23 @@
+
+# Dependencias
 node_modules/
+
+# Archivos privados y configuración
+.env
+.env.*
+!.env.example
+
+# Archivos subidos por los usuarios
 audios/
 imgPerfil/
+stems/*
+!stems/.gitkeep
+stemsenviados/*
+!stemsenviados/.gitkeep
+
+# Archivos auxiliares de MySQL
+db.opt
+
+# Archivos temporales
+*.log
+*.tmp

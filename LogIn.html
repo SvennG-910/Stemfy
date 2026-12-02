@@ -111,36 +111,6 @@
         }
 
 
-        .login-icon {
-
-            width: 60px;
-            height: 60px;
-
-            margin: 0 auto 15px;
-
-            display: flex;
-
-            align-items: center;
-            justify-content: center;
-
-            border-radius: 18px;
-
-            background:
-                linear-gradient(
-                    135deg,
-                    #8b5cf6,
-                    #6366f1
-                );
-
-            box-shadow:
-                0 10px 30px
-                rgba(99, 102, 241, 0.3);
-
-            font-size: 24px;
-
-        }
-
-
         .login-header h1 {
 
             margin: 0 0 8px;
@@ -158,6 +128,13 @@
 
             font-size: 14px;
 
+        }
+
+        .login-logo {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 18px;
         }
 
 
@@ -394,7 +371,7 @@
 
                 <div class="login-icon">
 
-                    <i class="fa-solid fa-headphones"></i>
+            <img src="logo/logostemfy.png" alt="Logo de STEMFY" class="login-logo">
 
                 </div>
 
@@ -508,8 +485,8 @@
             contrasena =
             document.getElementById("contrasena"),
 
-            API_USER =
-            "http://localhost:3000/usuarios",
+            API_LOGIN =
+            "http://127.0.0.1:3000/login",
 
             btn =
             document.getElementById("btn");
@@ -520,85 +497,37 @@
             ValidarUser
         );
 
+        async function ValidarUser(){
 
-        async function ValidarUser() {
+            const email = correo.value.trim().toLowerCase();
+            const pass = contrasena.value.trim();
 
-            const email =
-                correo.value
-                    .trim()
-                    .toLowerCase();
+            if(email == "" || pass == "")return;
 
+            const formulario = {
+                email,
+                pass
+            };
 
-            const pass =
-                contrasena.value.trim();
+            const request = await fetch(API_LOGIN, {
+                method: "POST",
+                credentials: "include",
+                headers:{
+                    "Content-Type" : "application/json"
+                },
+                body: JSON.stringify(formulario)
+            });
 
+            const response = await request.json();
 
-            if (
-                email === "" ||
-                pass === ""
-            ) {
-
+            if(!request.ok){
+                alert(response.mensaje);
                 return;
-
             }
 
+            window.location.href = "looperman.html";
 
-            if (
-                !email.includes("@") ||
-                !email.includes(".com")
-            ) {
-
-                alert(
-                    "Dirección de correo inválida"
-                );
-
-                return;
-
-            }
-
-
-            const resultado =
-                await fetch(API_USER);
-
-
-            const data =
-                await resultado.json();
-
-
-            console.log(data);
-
-
-            const validar =
-                data.find(
-                    enc =>
-                        enc.email === email &&
-                        enc.pass === pass
-                );
-
-
-            if (validar) {
-
-                localStorage.setItem(
-                    "UsuarioActivo",
-                    JSON.stringify(validar)
-                );
-
-
-                window.location.href =
-                    "looperman.html";
-
-
-            } else {
-
-                alert(
-                    "Usuario no encontrado"
-                );
-
-                return;
-
-            }
-
-        }
+        };
 
     </script>
 

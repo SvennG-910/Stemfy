@@ -1,0 +1,534 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #111018;
+    color: #eeeaf7;
+    padding: 45px 7%;
+}
+
+/* COLABORACIONES */
+
+#lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 25px;
+    max-width: 1200px;
+    margin: auto;
+}
+
+#lista > article {
+    background: #1c1928;
+    padding: 25px;
+    border-radius: 16px;
+    border: 1px solid #302940;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.25);
+    transition: 0.25s;
+}
+
+#lista > article:hover {
+    transform: translateY(-5px);
+    border-color: #8054c7;
+    box-shadow: 0 10px 25px rgba(125, 75, 200, 0.12);
+}
+
+#lista > article.colaboracion-entregada {
+    background: #192522;
+    border-color: #315248;
+}
+
+#lista > article.colaboracion-entregada:hover {
+    border-color: #55a889;
+    box-shadow: 0 10px 25px rgba(85, 168, 137, 0.14);
+}
+
+#lista > article.colaboracion-entregada h3 {
+    color: #83d2b2;
+}
+
+#lista h3 {
+    color: #b18ae9;
+    font-size: 17px;
+    margin-bottom: 15px;
+}
+
+#lista strong {
+    display: block;
+    font-size: 21px;
+    margin-bottom: 15px;
+    color: #f1eaff;
+}
+
+#lista p {
+    color: #aaa2b9;
+    font-size: 14px;
+    margin-bottom: 9px;
+}
+
+#lista audio {
+    width: 100%;
+    margin: 15px 0;
+}
+
+#lista button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 9px;
+    background: #7545b5;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+#lista button:hover {
+    background: #9465d8;
+    transform: scale(1.02);
+}
+
+/* FONDO DE VALORACIÓN */
+
+.fondo-oscuro {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 4, 10, 0.85);
+    backdrop-filter: blur(6px);
+    z-index: 999;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+/* TARJETA DE VALORACIÓN */
+
+.valoracion {
+    width: 100%;
+    max-width: 430px;
+    padding: 40px 30px;
+    background: #201b2d;
+    border: 1px solid #44345e;
+    border-radius: 20px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 25px;
+
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+
+    animation: aparecer 0.3s ease;
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* MENSAJE */
+
+.mensaje_valoracion {
+    color: #eee7fa;
+    font-size: 19px;
+    font-weight: 650;
+    text-align: center;
+    line-height: 1.5;
+}
+
+/* ESTRELLAS */
+
+.contenedor-estrellas {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+.estrellas {
+    cursor: pointer;
+    color: #625773;
+    transition: 0.2s;
+}
+
+.estrellas svg {
+    width: 38px;
+    height: 38px;
+    transition: 0.2s;
+}
+
+.estrellas:hover {
+    color: #b58aff;
+    transform: scale(1.15);
+}
+
+.estrella_fondo_add {
+    color: #a56af5;
+}
+
+.estrella_fondo_add svg {
+    fill: #a56af5;
+}
+
+/* BOTÓN VALORAR */
+
+.btn_valorar {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+
+    background: #7545b5;
+    color: white;
+
+    font-size: 15px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+.btn_valorar:hover {
+    background: #9564d5;
+    transform: translateY(-2px);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 500px) {
+    body {
+        padding: 25px 15px;
+    }
+
+    .valoracion {
+        padding: 35px 20px;
+    }
+
+    .estrellas svg {
+        width: 33px;
+        height: 33px;
+    }
+}
+
+.tarjeta-pendiente {
+    position: relative;
+    overflow: hidden;
+}
+
+.tarjeta-pendiente:not(.proyecto-activo),
+.colaboracion-entregada {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 340px;
+    justify-self: center;
+    aspect-ratio: 1 / 1;
+}
+
+.controles-entregada {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+}
+
+#lista .colaboracion-entregada .controles-entregada audio {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    height: 40px;
+    margin: 0;
+}
+
+#lista .colaboracion-entregada .controles-entregada button {
+    display: grid;
+    flex: 0 0 42px;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 8px;
+}
+
+.proyecto-activo {
+    grid-column: span 2;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-areas:
+        "persona entrega"
+        "titulo entrega"
+        "genero entrega"
+        "bpm entrega"
+        "tonalidad entrega";
+    align-items: center;
+    column-gap: 24px;
+}
+
+.proyecto-activo > h3 {
+    grid-area: persona;
+}
+
+.proyecto-activo > strong {
+    grid-area: titulo;
+}
+
+.proyecto-activo > p:nth-of-type(1) {
+    grid-area: genero;
+}
+
+.proyecto-activo > p:nth-of-type(2) {
+    grid-area: bpm;
+}
+
+.proyecto-activo > p:nth-of-type(3) {
+    grid-area: tonalidad;
+}
+
+.proyecto-activo .contenedor-entregar {
+    grid-area: entrega;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 34px;
+    grid-template-areas:
+        "title cancel"
+        "instruction instruction"
+        "timer timer"
+        "upload upload";
+    align-items: center;
+    gap: 10px 12px;
+    padding: 18px;
+    border: 1px solid rgba(145, 105, 220, 0.38);
+    border-radius: 14px;
+    background:
+        radial-gradient(ellipse at top right, rgba(124, 92, 255, 0.12), transparent 55%),
+        rgba(20, 17, 31, 0.72);
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.035);
+}
+
+.proyecto-activo .contenedor-entregar h4 {
+    grid-area: title;
+    color: #b18ae9;
+    font-size: 15px;
+    letter-spacing: 0.01em;
+}
+
+#lista .proyecto-activo .contenedor-entregar > p:not(.contador) {
+    grid-area: instruction;
+    margin: 0;
+}
+
+#lista .proyecto-activo .contenedor-entregar > p:not(.contador) {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 8px 12px;
+    border-left: 3px solid rgba(177, 138, 233, 0.65);
+    border-radius: 0 8px 8px 0;
+    background: rgba(124, 92, 255, 0.07);
+    color: #aaa2b9;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.proyecto-activo .boton-archivo {
+    grid-area: upload;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 94px;
+    padding: 14px;
+    border: 1px dashed rgba(177, 138, 233, 0.55);
+    border-radius: 12px;
+    background: rgba(124, 92, 255, 0.055);
+    color: #d3c4eb;
+    font-size: 13px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.proyecto-activo .boton-archivo i {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(124, 92, 255, 0.18);
+    color: #c5a5ff;
+}
+
+.proyecto-activo .boton-archivo input {
+    display: none;
+}
+
+.proyecto-activo .boton-archivo.drag-over,
+.proyecto-activo .boton-archivo:focus-visible {
+    outline: 2px solid #9465d8;
+    outline-offset: 2px;
+    border-color: #b18ae9;
+    background: rgba(124, 92, 255, 0.16);
+    transform: translateY(-1px);
+}
+
+#lista .proyecto-activo .contador {
+    grid-area: timer;
+    position: relative;
+    width: 100%;
+    margin: 0;
+    padding: 9px 12px 9px 38px;
+    border: 1px solid rgba(177, 138, 233, 0.22);
+    border-radius: 10px;
+    background: rgba(124, 92, 255, 0.09);
+    color: #d8c6f5;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: left;
+}
+
+.proyecto-activo .contador::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    width: 13px;
+    height: 13px;
+    border: 1.5px solid #b18ae9;
+    border-radius: 50%;
+    transform: translateY(-50%);
+}
+
+.proyecto-activo .contador::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 4px);
+    left: 19px;
+    width: 1px;
+    height: 5px;
+    background: #b18ae9;
+    box-shadow: 2px 4px 0 -0.3px #b18ae9;
+}
+
+.proyecto-activo .contenedor-entregar.archivo-listo .contador {
+    grid-area: timer;
+}
+
+.proyecto-activo .contenedor-entregar.archivo-listo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "title cancel"
+        "instruction instruction"
+        "timer timer"
+        "file send";
+    align-items: center;
+}
+
+.proyecto-activo .contenedor-entregar.archivo-listo h4 {
+    grid-area: title;
+}
+
+.proyecto-activo .contenedor-entregar.archivo-listo > p:not(.contador) {
+    grid-area: instruction;
+}
+
+#lista .proyecto-activo .archivo-seleccionado {
+    grid-area: file;
+    min-width: 0;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(177, 138, 233, 0.2);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.035);
+    color: #d3c4eb;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+#lista .proyecto-activo .enviar-stems {
+    grid-area: send;
+    width: auto;
+    min-width: 94px;
+    padding: 10px 16px;
+    background: #7545b5;
+    font-size: 13px;
+}
+
+#lista .proyecto-activo .enviar-stems:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+#lista .proyecto-activo .contenedor-entregar > .cancelar {
+    position: static !important;
+    grid-area: cancel;
+    justify-self: end;
+    width: 34px;
+    padding: 7px;
+    border: 0;
+    border-radius: 7px;
+    background: #503781;
+    color: white;
+    cursor: pointer;
+}
+
+/* Reflejo que atraviesa la tarjeta */
+.tarjeta-pendiente::before {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -100%;
+    width: 50%;
+    height: 200%;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.12),
+        transparent
+    );
+
+    transform: rotate(25deg);
+    animation: reflejo 1.5s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes reflejo {
+    0% {
+        left: -100%;
+    }
+
+    100% {
+        left: 200%;
+    }
+}
+
+@media (max-width: 650px) {
+    .proyecto-activo {
+        grid-column: auto;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "persona"
+            "titulo"
+            "genero"
+            "bpm"
+            "tonalidad"
+            "entrega";
+    }
+}
+
