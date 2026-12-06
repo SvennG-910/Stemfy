@@ -47,10 +47,17 @@ console.log("Conexión establecida con Redis...");
 
 
 app.use(cors({
-
-    origin: "http://127.0.0.1:5500",
+    origin: [
+        "http://127.0.0.1:5500",
+        "http://localhost:5500",
+        "https://stemfy.vercel.app"
+    ],
     credentials: true,
 }));
+
+// PROXY RAILWAY : -------------------------------  
+
+app.set("trust proxy", 1);
 
 // CONFIGURACIÓN DE SESIONES -------------------------
 
@@ -69,8 +76,8 @@ app.use(session({
 
     cookie: {
         httpOnly: true,
-        secure: false,
-        sameSite: "lax",
+        secure: true,
+        sameSite: "none",
         maxAge: 1000 * 60 * 60 * 24 * 7
     }
 

@@ -1,4 +1,5 @@
-const API_BASE = "http://127.0.0.1:3000";
+const API_URL = "https://stemfy-production.up.railway.app";
+const API_BASE = `${API_URL}`;
 const parametros = new URLSearchParams(window.location.search);
 const id = Number(parametros.get("id"));
 const lista = document.getElementById("lista");

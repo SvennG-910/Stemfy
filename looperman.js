@@ -4,27 +4,31 @@
 // =====================================
 const bienvenida = document.getElementById("intro-copy");
 const btnStems = document.getElementById("upload-link");
-const API_PUBLICACIONES = "http://127.0.0.1:3000/publicaciones";
-const API_COLABORACIONES = "http://127.0.0.1:3000/colaboraciones";
-const API_SESSION = "http://127.0.0.1:3000/session";
 const BuscarUser = document.getElementById("SearchUser");
 const lista = document.getElementById("lista");
 const select = document.getElementById("genero");
 const btn = document.getElementById("btn");
-const API_BUSCAR_USER = "http://127.0.0.1:3000/buscar_usuario";
 const lista_usuarios = document.getElementById("lista_usuarios");
-const API_FILTRAR_GENERO = "http://127.0.0.1:3000/filtrar_genero";
 const LogOut = document.getElementById("LogOut");
-const API_LOG_OUT = "http://127.0.0.1:3000/LogOut";
-const API_LIKE = "http://127.0.0.1:3000/like";
-const API_NOTIFICACIONES = "http://127.0.0.1:3000/notificaciones";
 const ver_notis = document.getElementById("ver_notis");
 const contenedor_notificaciones = document.getElementById("contenedor_notificaciones");
 const panel_notificaciones = document.getElementById("panel_notificaciones");
 const lista_notificaciones = document.getElementById("lista_notificaciones");
 const cerrar_notis = document.getElementById("cerrar_notis");
-const API_LEIDA = "http://127.0.0.1:3000/leida";
 const num_notis = document.getElementById("num_notis");
+
+const API_URL = "https://stemfy-production.up.railway.app";
+
+const API_PUBLICACIONES = `${API_URL}/publicaciones`;
+const API_COLABORACIONES = `${API_URL}/colaboraciones`;
+const API_SESSION = `${API_URL}/session`;
+const API_BUSCAR_USER = `${API_URL}/buscar_usuario`;
+const API_FILTRAR_GENERO = `${API_URL}/filtrar_genero`;
+const API_LOG_OUT = `${API_URL}/LogOut`;
+const API_LIKE = `${API_URL}/like`;
+const API_NOTIFICACIONES = `${API_URL}/notificaciones`;
+const API_LEIDA = `${API_URL}/leida`;
+
 
 let UsuarioActivo;
 
@@ -132,7 +136,7 @@ ver_notis.addEventListener("click", async () => {
             if (n.emisor_foto) {
                 imgPerfil.addEventListener("load", () => avatarFallback.remove(), { once: true });
                 imgPerfil.addEventListener("error", () => imgPerfil.remove(), { once: true });
-                imgPerfil.src = `http://127.0.0.1:3000/imgPerfil/${encodeURIComponent(n.emisor_foto)}`;
+                imgPerfil.src = `${API_URL}/imgPerfil/${encodeURIComponent(n.emisor_foto)}`;
                 avatar.appendChild(imgPerfil);
             }
 
@@ -317,7 +321,7 @@ async function BuscarUsuario() {
 
     contenido.textContent = mostrar.nombre;
 
-    foto.src = `http://127.0.0.1:3000/imgPerfil/${mostrar.foto}`;
+    foto.src = `${API_URL}/imgPerfil/${mostrar.foto}`;
 
     contenedor.appendChild(foto);
     contenedor.appendChild(contenido);
@@ -443,7 +447,7 @@ async function DescargarStems (mostrar, tarjeta) {
 
     const enlaceDescarga = document.createElement("a");
 
-enlaceDescarga.href = `http://127.0.0.1:3000/stems/${mostrar.stems}`;
+enlaceDescarga.href = `${API_URL}/stems/${mostrar.stems}`;
 enlaceDescarga.download = mostrar.stems;
 
 document.body.appendChild(enlaceDescarga);

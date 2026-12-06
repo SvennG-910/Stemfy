@@ -478,6 +478,8 @@
 
     <script>
 
+        const API_URL = "https://stemfy-production.up.railway.app";
+
 
         const correo =
             document.getElementById("correo"),
@@ -486,7 +488,7 @@
             document.getElementById("contrasena"),
 
             API_LOGIN =
-            "http://127.0.0.1:3000/login",
+            `${API_URL}/login`,
 
             btn =
             document.getElementById("btn");

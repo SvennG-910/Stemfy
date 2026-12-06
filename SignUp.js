@@ -2,11 +2,13 @@
         // VARIABLES
         // =====================================
 
+        const API_URL = "https://stemfy-production.up.railway.app";
+
         const TextoUsuario =
             document.getElementById("username"),
 
             API_REGISTRAR =
-            "http://127.0.0.1:3000/registro",
+            `${API_URL}/registro`,
 
             file =
             document.getElementById("file"),

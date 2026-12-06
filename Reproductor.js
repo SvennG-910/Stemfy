@@ -36,8 +36,7 @@ function CrearReproductor(mostrar) {
     const audio =
         document.createElement("audio");
 
-    audio.src =
-        `http://localhost:3000/audios/${mostrar.audio}`;
+    audio.src = `https://stemfy-production.up.railway.app/audios/${mostrar.audio}`;
 
     audio.preload = "metadata";
 

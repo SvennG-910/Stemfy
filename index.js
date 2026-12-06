@@ -1,12 +1,14 @@
 //VARIABLES GLOBALES : 
 
+const API_URL = "https://stemfy-production.up.railway.app";
+
 const TextoTitulo = document.getElementById("titulo"),
       select = document.getElementById("genero"),
       file = document.getElementById("file"),
       SelectorTonalidad = document.getElementById("tonalidad"),
       SelectorBpm = document.getElementById("bpm"),
       FileStems = document.getElementById("FileStems"),
-      API_PUBLICACIONES = "http://127.0.0.1:3000/publicaciones",
+      API_PUBLICACIONES = `${API_URL}/publicaciones`,
       btn = document.getElementById("btn");
 
 

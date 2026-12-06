@@ -1,17 +1,19 @@
 const lista = document.getElementById("lista");
 
-const API_COLABORACIONES = "http://127.0.0.1:3000/get_colabs";
+const API_URL = "https://stemfy-production.up.railway.app";
 
-const API_PUNTUACION = "http://127.0.0.1:3000/puntuacion";
+const API_COLABORACIONES = `${API_URL}/get_colabs`;
 
-const API_DESCARGAR_STEMS = "http://127.0.0.1:3000/descargar_stems";
+const API_PUNTUACION = `${API_URL}/puntuacion`;
 
-const API_PENDIENTES = "http://127.0.0.1:3000/colab_pendiente";
+const API_DESCARGAR_STEMS = `${API_URL}/descargar_stems`;
 
-const API_PROYECTO_FINAL = "http://127.0.0.1:3000/proyecto_final";
-const API_PROYECTOS_EN_PROCESO = "http://127.0.0.1:3000/proyectos_en_proceso";
-const API_STEMS_ENVIADOS = "http://127.0.0.1:3000/stems_enviados";
-const API_CANCELAR_COLABORACION = "http://127.0.0.1:3000/colaboraciones";
+const API_PENDIENTES = `${API_URL}/colab_pendiente`;
+
+const API_PROYECTO_FINAL = `${API_URL}/proyecto_final`;
+const API_PROYECTOS_EN_PROCESO = `${API_URL}/proyectos_en_proceso`;
+const API_STEMS_ENVIADOS = `${API_URL}/stems_enviados`;
+const API_CANCELAR_COLABORACION = `${API_URL}/colaboraciones`;
 
 document.addEventListener("DOMContentLoaded", ColabsPendientes);
 document.addEventListener("DOMContentLoaded", CargarColabs);
@@ -121,7 +123,7 @@ function MostrarColaboraciones(mostrar){
     genero.textContent = mostrar.genero;
     bpm.textContent = mostrar.bpm;
     tonalidad.textContent = mostrar.tonalidad;
-    audio.src = `http://127.0.0.1:3000/audios/${mostrar.audio}`;
+    audio.src = `${API_URL}/audios/${mostrar.audio}`;
     audio.controls = true;
     tarjeta.appendChild(nombre);
     tarjeta.appendChild(titulo);

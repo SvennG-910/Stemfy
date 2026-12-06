@@ -1,6 +1,7 @@
-const API_BASE = "http://127.0.0.1:3000";
-const API_EDITAR_DESC = "http://127.0.0.1:3000/editar_descripcion";
-const API_ELIMINAR_PUBLI = "http://127.0.0.1:3000/eliminar_publicacion";
+const API_URL = "https://stemfy-production.up.railway.app";
+const API_BASE = `${API_URL}`;
+const API_EDITAR_DESC = `${API_URL}/editar_descripcion`;
+const API_ELIMINAR_PUBLI = `${API_URL}/eliminar_publicacion`;
 const lista = document.getElementById("lista");
 
 document.addEventListener("DOMContentLoaded", cargarPerfil);

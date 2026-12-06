@@ -1,5 +1,6 @@
+const API_URL = "https://stemfy-production.up.railway.app";
 const TablaRanking = document.getElementById("tabla_ranking");
-const API_RANKING = "http://127.0.0.1:3000/get_ranking";
+const API_RANKING = `${API_URL}/get_ranking`;
 
 document.addEventListener("DOMContentLoaded", get_ranking);
 

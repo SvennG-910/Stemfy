@@ -1,11 +1,11 @@
 //VARIABLES GLOBALES : 
-
+const API_URL = "https://stemfy-production.up.railway.app";
 const correo = document.getElementById("correo");
 const code = document.getElementById("codigo");
 const btn = document.getElementById("btn");
 
 // API --------
- const API_VERIFICAR = "http://127.0.0.1:3000/verificar";
+ const API_VERIFICAR = `${API_URL}/verificar`;
 
 // EVENTO : ----------------------------------------------
 
