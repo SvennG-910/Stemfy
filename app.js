@@ -129,11 +129,11 @@ conexion.connect((error) => {
 
     if(error){
 
-        console.log("No se ha podido conectar a la base de datos");
+    console.error("Error de conexión MySQL:", error);
 
-        return;
+    return;
 
-    }
+}
 
     console.log("Conexion establecida a la base de datos...");
 
