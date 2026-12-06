@@ -18,9 +18,13 @@ const LogOut = document.getElementById("LogOut");
 const API_LOG_OUT = "http://127.0.0.1:3000/LogOut";
 const API_LIKE = "http://127.0.0.1:3000/like";
 const API_NOTIFICACIONES = "http://127.0.0.1:3000/notificaciones";
-const bola_notis = document.getElementById("bola_notis");
 const ver_notis = document.getElementById("ver_notis");
+const contenedor_notificaciones = document.getElementById("contenedor_notificaciones");
+const panel_notificaciones = document.getElementById("panel_notificaciones");
+const lista_notificaciones = document.getElementById("lista_notificaciones");
+const cerrar_notis = document.getElementById("cerrar_notis");
 const API_LEIDA = "http://127.0.0.1:3000/leida";
+const num_notis = document.getElementById("num_notis");
 
 let UsuarioActivo;
 
@@ -78,44 +82,85 @@ async function ComprobarNotificaciones() {
 
     if (!request.ok) {
         alert(response.mensaje);
-        return [];
+        return null;
     }
 
-    const pendientes = response.filter(n => !n.leida);
+    const pendientes = response.notificaciones.filter(n => !n.leida);
 
-    bola_notis.classList.toggle("bola_verde_notis", pendientes.length > 0);
-    bola_notis.classList.toggle("campana_sin_notis", pendientes.length === 0);
+    const total = Number(response.num_notificaciones) || 0;
+    num_notis.textContent = total > 99 ? "99+" : String(total);
+    num_notis.hidden = total === 0;
 
     return pendientes;
 }
 
 
 ver_notis.addEventListener("click", async () => {
+    if (!panel_notificaciones.hidden) {
+        CerrarPanelNotificaciones();
+        return;
+    }
 
     const pendientes = await ComprobarNotificaciones();
 
-    if (!pendientes.length) return;
+    if (pendientes === null) return;
 
-    pendientes.forEach(n => {
-        const tarjeta_notis = document.createElement("div");
-        tarjeta_notis.classList.add("tarjeta_notis");
+    lista_notificaciones.replaceChildren();
 
-        const cerrar_tarjeta_notis = document.createElement("button");
-        cerrar_tarjeta_notis.classList.add("cerrar_tarjeta_notis");
-        cerrar_tarjeta_notis.textContent = "X";
+    if (pendientes.length === 0) {
+        const vacio = document.createElement("p");
+        vacio.classList.add("notification-empty");
+        vacio.textContent = "No tienes notificaciones nuevas.";
+        lista_notificaciones.appendChild(vacio);
+    } else {
+        pendientes.forEach(n => {
+            const notificacion = document.createElement("article");
+            notificacion.classList.add("notification-item");
 
-        const mensaje = document.createElement("p");
+            const avatar = document.createElement("span");
+            avatar.classList.add("notification-item-avatar");
 
-        mensaje.textContent = `A ${n.emisor_nombre} le ha gustado tu tema ${n.publicacion_titulo}`;
+            const imgPerfil = document.createElement("img");
+            imgPerfil.classList.add("notification-avatar-image");
+            imgPerfil.alt = `Foto de perfil de ${n.emisor_nombre}`;
 
-        tarjeta_notis.appendChild(cerrar_tarjeta_notis);
-        tarjeta_notis.appendChild(mensaje);
-        document.body.appendChild(tarjeta_notis);
+            const avatarFallback = document.createElement("i");
+            avatarFallback.classList.add("fa-solid", "fa-user");
+            avatarFallback.setAttribute("aria-hidden", "true");
+            avatar.appendChild(avatarFallback);
 
-        cerrar_tarjeta_notis.addEventListener("click", () => {
-            tarjeta_notis.remove();
+            if (n.emisor_foto) {
+                imgPerfil.addEventListener("load", () => avatarFallback.remove(), { once: true });
+                imgPerfil.addEventListener("error", () => imgPerfil.remove(), { once: true });
+                imgPerfil.src = `http://127.0.0.1:3000/imgPerfil/${encodeURIComponent(n.emisor_foto)}`;
+                avatar.appendChild(imgPerfil);
+            }
+
+            const likeBadge = document.createElement("span");
+            likeBadge.classList.add("notification-like-badge");
+            likeBadge.innerHTML = '<i class="fa-solid fa-heart" aria-hidden="true"></i>';
+            avatar.appendChild(likeBadge);
+
+            const contenido = document.createElement("p");
+            contenido.classList.add("notification-item-message");
+            const emisor = document.createElement("strong");
+            emisor.textContent = n.emisor_nombre;
+            const publicacion = document.createElement("strong");
+            publicacion.textContent = n.publicacion_titulo;
+            contenido.append("A", " ", emisor, " le ha gustado tu tema ", publicacion);
+
+            const nuevo = document.createElement("span");
+            nuevo.classList.add("notification-unread-dot");
+            nuevo.setAttribute("aria-label", "Nueva");
+
+            notificacion.append(avatar, contenido, nuevo);
+            lista_notificaciones.appendChild(notificacion);
         });
-    });
+    }
+
+    AbrirPanelNotificaciones();
+
+    if (pendientes.length === 0) return;
 
     const leida = await fetch(API_LEIDA, {
         method: "PATCH",
@@ -129,10 +174,37 @@ ver_notis.addEventListener("click", async () => {
         return;
     }
 
-    bola_notis.classList.remove("bola_verde_notis");
-    bola_notis.classList.add("campana_sin_notis");
+    num_notis.hidden = true;
+    num_notis.textContent = "0";
+    lista_notificaciones.querySelectorAll(".notification-unread-dot").forEach(indicador => {
+        indicador.remove();
+    });
 
 });
+
+cerrar_notis.addEventListener("click", CerrarPanelNotificaciones);
+
+document.addEventListener("click", event => {
+    if (!contenedor_notificaciones.contains(event.target)) {
+        CerrarPanelNotificaciones();
+    }
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+        CerrarPanelNotificaciones();
+    }
+});
+
+function AbrirPanelNotificaciones() {
+    panel_notificaciones.hidden = false;
+    ver_notis.setAttribute("aria-expanded", "true");
+}
+
+function CerrarPanelNotificaciones() {
+    panel_notificaciones.hidden = true;
+    ver_notis.setAttribute("aria-expanded", "false");
+}
 
 
 BuscarUser.addEventListener("input", BuscarUsuario);

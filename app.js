@@ -88,6 +88,7 @@ app.use("/stemsenviados", express.static("stemsenviados"));
 const conexion = mysql.createConnection({
 
     host: process.env.DB_HOST,
+    port: Number(process.env.DB_PORT),
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME
@@ -434,6 +435,114 @@ app.post("/LogOut", autenticado, (req, res) => {
     })
 });
 
+app.post("/puntuacion", autenticado, (req, res) => {
+    const { puntuacion, id_usuario_receptor, publicacion_id } = req.body;
+    const emisorID = Number(req.session.usuarioID);
+    const receptorID = Number(id_usuario_receptor);
+    const publicacionID = Number(publicacion_id);
+
+    if (
+        !Number.isInteger(puntuacion) || puntuacion < 1 || puntuacion > 5 ||
+        !Number.isInteger(receptorID) || receptorID <= 0 ||
+        !Number.isInteger(publicacionID) || publicacionID <= 0
+    ) {
+        return res.status(400).json({
+            mensaje: "La puntuación o los datos de la colaboración no son válidos"
+        });
+    }
+
+    conexion.query(
+        `INSERT INTO valoraciones
+        (id_usuario_emisor, id_usuario_receptor, publicacion_id, puntuacion)
+        SELECT DISTINCT ?, stems_enviados.emisor_id, stems_enviados.publicacion_id, ?
+        FROM stems_enviados
+        WHERE stems_enviados.emisor_id = ?
+            AND stems_enviados.receptor_id = ?
+            AND stems_enviados.publicacion_id = ?`,
+        [emisorID, puntuacion, receptorID, emisorID, publicacionID],
+        (error, resultado) => {
+            if (error) {
+                if (error.code === "ER_DUP_ENTRY") {
+                    return res.status(409).json({
+                        mensaje: "Ya has valorado esta publicación"
+                    });
+                }
+
+                console.error(error);
+
+                return res.status(500).json({
+                    mensaje: "Algo ha fallado, vuelve más tarde"
+                });
+            }
+
+            if (resultado.affectedRows === 0) {
+                return res.status(400).json({
+                    mensaje: "No se encontró esa colaboración para valorar"
+                });
+            }
+
+            res.json({
+                mensaje: "Puntuación guardada correctamente"
+            });
+        }
+    );
+});
+
+app.get("/descargar_stems/:id", autenticado, (req, res) => {
+    const stemsEnviadosID = Number(req.params.id);
+
+    if (!Number.isInteger(stemsEnviadosID) || stemsEnviadosID <= 0) {
+        return res.status(400).json({ mensaje: "La colaboración no es válida" });
+    }
+
+    conexion.query(
+        `SELECT stems_enviados.stems
+        FROM stems_enviados
+        WHERE stems_enviados.id = ?
+            AND stems_enviados.receptor_id = ?
+            AND EXISTS (
+                SELECT 1
+                FROM valoraciones
+                WHERE valoraciones.id_usuario_emisor = stems_enviados.receptor_id
+                    AND valoraciones.id_usuario_receptor = stems_enviados.emisor_id
+                    AND valoraciones.publicacion_id = stems_enviados.publicacion_id
+            )`,
+        [stemsEnviadosID, req.session.usuarioID],
+        (error, resultado) => {
+            if (error) {
+                console.error(error);
+                return res.status(500).json({ mensaje: "No se pudieron descargar los stems" });
+            }
+
+            if (resultado.length === 0) {
+                return res.status(404).json({ mensaje: "No se encontró la colaboración valorada" });
+            }
+
+            const nombreArchivo = path.basename(resultado[0].stems);
+            const rutaArchivo = path.join(process.cwd(), "stemsenviados", nombreArchivo);
+
+            res.download(rutaArchivo, nombreArchivo, (errorDescarga) => {
+                if (errorDescarga) {
+                    console.error(errorDescarga);
+                    if (!res.headersSent) {
+                        res.status(500).json({ mensaje: "No se pudieron descargar los stems" });
+                    }
+                    return;
+                }
+
+                conexion.query(
+                    "DELETE FROM stems_enviados WHERE id = ? AND receptor_id = ?",
+                    [stemsEnviadosID, req.session.usuarioID],
+                    (errorEliminacion) => {
+                        if (errorEliminacion) {
+                            console.error(errorEliminacion);
+                        }
+                    }
+                );
+            });
+        }
+    );
+});
 
 
 app.post(
@@ -653,17 +762,26 @@ app.post("/stems_enviados", autenticado, uploadStems.single("stems"), (req, res)
 
 // RUTAS GET : --------------------------------------------------
 
-
 app.get("/notificaciones", autenticado, (req, res) => {
     conexion.query(
-        "SELECT n.id, n.emisor_id, n.receptor_id, n.publicacion_id, n.fecha, n.leida, u.nombre AS emisor_nombre, p.titulo AS publicacion_titulo FROM notificaciones n JOIN usuarios u ON n.emisor_id = u.id JOIN publicaciones p ON n.publicacion_id = p.id WHERE n.receptor_id = ? ORDER BY n.fecha DESC",
+        "SELECT n.id, n.emisor_id, n.receptor_id, n.publicacion_id, n.fecha, n.leida, u.nombre AS emisor_nombre, u.foto AS emisor_foto, p.titulo AS publicacion_titulo FROM notificaciones n JOIN usuarios u ON n.emisor_id = u.id JOIN publicaciones p ON n.publicacion_id = p.id WHERE n.receptor_id = ? ORDER BY n.fecha DESC",
         [req.session.usuarioID],
         (error, resultado) => {
             if(error){
                 return res.status(500).json({mensaje: "No es posible obtener notificaciones"});
             }
 
-            res.json(resultado);
+            conexion.query(
+                "SELECT COUNT(n.id) AS num_notificaciones FROM notificaciones AS n WHERE n.receptor_id = ? AND n.leida = FALSE",
+                [req.session.usuarioID],
+                (error, countResult) => {
+                    if(error){
+                        return res.status(500).json({mensaje: "No es posible obtener el número de notificaciones no leídas"});
+                    }
+
+                    res.json({ notificaciones: resultado, num_notificaciones: countResult[0].num_notificaciones });
+                }
+            )
         }
     )
 });
@@ -961,7 +1079,7 @@ app.get("/Perfil_User/:id", autenticado, (req, res) => {
 
 app.get("/get_colabs", autenticado, (req, res) => {
     conexion.query(
-        "SELECT publicaciones.titulo, publicaciones.genero, publicaciones.bpm, publicaciones.tonalidad, publicaciones.audio, usuarios.nombre, usuarios.id, stems_enviados.stems FROM stems_enviados JOIN publicaciones ON stems_enviados.publicacion_id = publicaciones.id JOIN usuarios ON stems_enviados.emisor_id = usuarios.id WHERE stems_enviados.receptor_id = ?",
+        "SELECT stems_enviados.id AS stems_enviados_id, publicaciones.id AS publicacion_id, publicaciones.titulo, publicaciones.genero, publicaciones.bpm, publicaciones.tonalidad, publicaciones.audio, usuarios.nombre, usuarios.id AS id_usuario_receptor FROM stems_enviados JOIN publicaciones ON stems_enviados.publicacion_id = publicaciones.id JOIN usuarios ON stems_enviados.emisor_id = usuarios.id WHERE stems_enviados.receptor_id = ?",
         [req.session.usuarioID],
         (error, resultado) => {
             if(error){
@@ -986,6 +1104,33 @@ app.get("/colab_pendiente", autenticado, (req, res) => {
     }
     )
 })
+
+
+app.get("/get_ranking", autenticado, (req, res) => {
+    conexion.query(
+        `SELECT
+            u.id,
+            u.nombre,
+            COALESCE(SUM(v.puntuacion), 0) AS puntuacion_total
+        FROM usuarios AS u
+        LEFT JOIN valoraciones AS v
+            ON u.id = v.id_usuario_emisor
+        GROUP BY u.id, u.nombre
+        ORDER BY puntuacion_total DESC`,
+        (error, resultado) => {
+            if (error) {
+                return res.status(500).json({
+                    mensaje: "Algo ha fallado al cargar el ranking"
+                });
+            }
+
+            res.json({
+                mi_usuario_id: req.session.usuarioID,
+                ranking: resultado
+            });
+        }
+    );
+});
 
 //RUTAS PUT / PATCH : ---------------------------------------------------------
 
@@ -1017,22 +1162,6 @@ app.patch("/leida", autenticado, (req, res) => {
         }
     )
 })
-
-
-app.put("/puntuacion", autenticado, (req, res) => {
-    const { puntuacion, id } = req.body;
-
-    conexion.query(
-        "UPDATE usuarios SET puntuacion = ? WHERE id = ?",
-        [puntuacion, id],
-        (error, resultado) => {
-            if(error){
-                return res.status(500).json({mensaje: "Algo ha fallado, vuelve mas tarde"});
-            }
-            res.json(resultado);
-        }
-    )
-});
 
 
 //RUTAS DELETE : ----------------------------------------------------

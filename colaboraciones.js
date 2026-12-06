@@ -4,6 +4,8 @@ const API_COLABORACIONES = "http://127.0.0.1:3000/get_colabs";
 
 const API_PUNTUACION = "http://127.0.0.1:3000/puntuacion";
 
+const API_DESCARGAR_STEMS = "http://127.0.0.1:3000/descargar_stems";
+
 const API_PENDIENTES = "http://127.0.0.1:3000/colab_pendiente";
 
 const API_PROYECTO_FINAL = "http://127.0.0.1:3000/proyecto_final";
@@ -88,9 +90,6 @@ async function CargarColabs(){
    })
 };
 
-let id_usuario_emisor;
-let id_publicacion;
-
 function MostrarColaboraciones(mostrar){
 
     const tarjeta = document.createElement("article");
@@ -124,8 +123,6 @@ function MostrarColaboraciones(mostrar){
     tonalidad.textContent = mostrar.tonalidad;
     audio.src = `http://127.0.0.1:3000/audios/${mostrar.audio}`;
     audio.controls = true;
-id_usuario_emisor = mostrar.id;
-id_publicacion = mostrar.publicacion_id;
     tarjeta.appendChild(nombre);
     tarjeta.appendChild(titulo);
     tarjeta.appendChild(genero);
@@ -137,7 +134,7 @@ id_publicacion = mostrar.publicacion_id;
     lista.appendChild(tarjeta);
 
     descargar.addEventListener("click", () => {
-        valoracion();
+        valoracion(mostrar.id_usuario_emisor, mostrar.publicacion_id, mostrar.stems_enviados_id, tarjeta);
     })
 }
 
@@ -382,37 +379,43 @@ async function CancelarColaboracion(proyecto, entrega) {
 }
 
 
-async function GuardarPuntuacion(puntuacion, id_usuario_emisor){
+async function GuardarPuntuacion(puntuacion, id_usuario_emisor, publicacion_id, stemsEnviadosID, tarjetaColaboracion) {
     const request = await fetch(API_PUNTUACION, {
-        method:"PUT",
+        method:"POST",
         credentials: "include",
         headers:{
             "Content-Type" : "application/json"
         },
-        body: JSON.stringify({puntuacion: puntuacion, id: id_usuario_emisor})
+        body: JSON.stringify({puntuacion, id_usuario_emisor, publicacion_id})
     });
 
     const response = await request.json();
 
-    if(!request.ok){
+    if(!request.ok && request.status !== 409){
         alert(response.mensaje);
         return;
     }
 
-    console.log(response);
+    DescargarStems(stemsEnviadosID);
 
     const tarjeta_valoracion = document.querySelector(".valoracion");
     const fondo_valoracion = document.querySelector(".fondo-oscuro");
-    const boton_descargar = document.querySelector(".descarga_post_valoracion");
-
     tarjeta_valoracion.remove();
     fondo_valoracion.remove();
-    boton_descargar.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-progress-check"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M10 20.777a8.942 8.942 0 0 1 -2.48 -.969" /><path d="M14 3.223a9.003 9.003 0 0 1 0 17.554" /><path d="M4.579 17.093a8.961 8.961 0 0 1 -1.227 -2.592" /><path d="M3.124 10.5c.16 -.95 .468 -1.85 .9 -2.675l.169 -.305" /><path d="M6.907 4.579a8.954 8.954 0 0 1 3.093 -1.356" /><path d="M9 12l2 2l4 -4" /></svg>`;
-    boton_descargar.disabled;
+    tarjetaColaboracion.remove();
 }
 
 
-function valoracion() {
+function DescargarStems(stemsEnviadosID) {
+    const enlaceDescarga = document.createElement("a");
+    enlaceDescarga.href = `${API_DESCARGAR_STEMS}/${encodeURIComponent(stemsEnviadosID)}`;
+    document.body.appendChild(enlaceDescarga);
+    enlaceDescarga.click();
+    enlaceDescarga.remove();
+}
+
+
+function valoracion(id_usuario_emisor, publicacion_id, stemsEnviadosID, tarjetaColaboracion) {
 
     const btn = document.createElement("button");
     const mensaje = document.createElement("p");
@@ -468,7 +471,7 @@ function valoracion() {
         return;
         }
 
-                GuardarPuntuacion(puntuacion, id_usuario_emisor);
+                GuardarPuntuacion(puntuacion, id_usuario_emisor, publicacion_id, stemsEnviadosID, tarjetaColaboracion);
             });
 
     tarjeta_valoracion.appendChild(mensaje);
