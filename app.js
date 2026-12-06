@@ -8,6 +8,8 @@ import "dotenv/config";
 
 import path from "path";
 
+import fs from "fs";
+
 import multer from "multer";
 
 import mysql from "mysql2";
@@ -76,13 +78,13 @@ app.use(session({
 
 app.use(express.json());
 
-app.use("/audios", express.static("audios"));
+app.use("/audios", express.static(carpetasArchivos.audios));
 
-app.use("/imgPerfil", express.static("imgPerfil"));
+app.use("/imgPerfil", express.static(carpetasArchivos.imgPerfil));
 
-app.use("/stems", express.static("stems"));
+app.use("/stems", express.static(carpetasArchivos.stems));
 
-app.use("/stemsenviados", express.static("stemsenviados"));
+app.use("/stemsenviados", express.static(carpetasArchivos.stemsenviados));
 
 
 const conexion = mysql.createConnection({
@@ -163,22 +165,40 @@ async function enviarCorreo({ to, subject, text }) {
     }
 }
 
+// ALMACENAMIENTO DE ARCHIVOS
+
+const STORAGE_ROOT = process.env.STORAGE_DIR || process.cwd();
+
+const carpetasArchivos = {
+    audios: path.join(STORAGE_ROOT, "audios"),
+    imgPerfil: path.join(STORAGE_ROOT, "imgPerfil"),
+    stems: path.join(STORAGE_ROOT, "stems"),
+    stemsenviados: path.join(STORAGE_ROOT, "stemsenviados")
+};
+
+// Crear las carpetas si no existen
+
+Object.values(carpetasArchivos).forEach(carpeta => {
+    fs.mkdirSync(carpeta, { recursive: true });
+});
+
 
 // MIDELWARE ARCHIVOS : -------------------------------------------------------------------------------------------------------------------------------------------
 
+// MIDDLEWARE ARCHIVOS
 
 const storageAudio = multer.diskStorage({
 
     destination: (req, file, cb) => {
 
-        if(file.fieldname === "audio"){
+        if (file.fieldname === "audio") {
+            cb(null, carpetasArchivos.audios);
 
-            cb(null, "audios");
+        } else if (file.fieldname === "stems") {
+            cb(null, carpetasArchivos.stems);
 
-        }else if(file.fieldname === "stems"){
-
-            cb(null, "stems");
-
+        } else {
+            cb(new Error("Campo de archivo no válido"));
         }
 
     },
@@ -189,18 +209,14 @@ const storageAudio = multer.diskStorage({
 
         cb(null, nombre);
 
-
     }
-
 
 });
 
 const storagePefil = multer.diskStorage({
 
     destination: (req, file, cb) => {
-
-        cb(null, "imgPerfil");
-
+        cb(null, carpetasArchivos.imgPerfil);
     },
 
     filename: (req, file, cb) => {
@@ -211,26 +227,31 @@ const storagePefil = multer.diskStorage({
 
     }
 
-    
 });
 
-
 const storageStems_enviados = multer.diskStorage({
+
     destination: (req, file, cb) => {
-        cb(null, "stemsenviados");
+        cb(null, carpetasArchivos.stemsenviados);
     },
+
     filename: (req, file, cb) => {
+
         const nombre = Date.now() + path.extname(file.originalname);
 
         cb(null, nombre);
-    }
-})
 
-const uploadPerfil = multer({storage: storagePefil});
+    }
+
+});
+
+const uploadPerfil = multer({ storage: storagePefil });
 
 const upload = multer({ storage: storageAudio });
 
 const uploadStems = multer({ storage: storageStems_enviados });
+
+
 
 //MIDDLEWARE AUTENTICACION : ----------------------------------------------------------
 
