@@ -78,6 +78,26 @@ app.use(session({
 
 app.use(express.json());
 
+
+
+// ALMACENAMIENTO DE ARCHIVOS
+
+const STORAGE_ROOT = process.env.STORAGE_DIR || process.cwd();
+
+const carpetasArchivos = {
+    audios: path.join(STORAGE_ROOT, "audios"),
+    imgPerfil: path.join(STORAGE_ROOT, "imgPerfil"),
+    stems: path.join(STORAGE_ROOT, "stems"),
+    stemsenviados: path.join(STORAGE_ROOT, "stemsenviados")
+};
+
+// Crear las carpetas si no existen
+
+Object.values(carpetasArchivos).forEach(carpeta => {
+    fs.mkdirSync(carpeta, { recursive: true });
+});
+
+
 app.use("/audios", express.static(carpetasArchivos.audios));
 
 app.use("/imgPerfil", express.static(carpetasArchivos.imgPerfil));
@@ -164,23 +184,6 @@ async function enviarCorreo({ to, subject, text }) {
         return null;
     }
 }
-
-// ALMACENAMIENTO DE ARCHIVOS
-
-const STORAGE_ROOT = process.env.STORAGE_DIR || process.cwd();
-
-const carpetasArchivos = {
-    audios: path.join(STORAGE_ROOT, "audios"),
-    imgPerfil: path.join(STORAGE_ROOT, "imgPerfil"),
-    stems: path.join(STORAGE_ROOT, "stems"),
-    stemsenviados: path.join(STORAGE_ROOT, "stemsenviados")
-};
-
-// Crear las carpetas si no existen
-
-Object.values(carpetasArchivos).forEach(carpeta => {
-    fs.mkdirSync(carpeta, { recursive: true });
-});
 
 
 // MIDELWARE ARCHIVOS : -------------------------------------------------------------------------------------------------------------------------------------------
