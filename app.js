@@ -1204,6 +1204,10 @@ app.delete("/eliminar_publicacion/:id", autenticado, (req, res) => {
 
 });
 
+app.get("/", (req, res) => {
+    res.send("STEMFY API funcionando correctamente");
+});
+
 // PUERTO : ---------------------------------------------------------------------------------------------------------------------------------
 const PORT = process.env.PORT || 3000;
 
