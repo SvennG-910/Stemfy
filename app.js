@@ -16,7 +16,7 @@ import bcrypt from "bcrypt";
 
 import session from "express-session";
 
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
 import crypto from "crypto";
 
@@ -136,24 +136,32 @@ const rate_limit_login = rateLimit({
 //PUBLICAR LIMIT : ----------------------------------------------------------------------------------
 
 
-// CONFIG NODEMAILER :- ---------------------------------------------------------------------------------------------
+// CONFIG RESEND :- ---------------------------------------------------------------------------------------------
 
-const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth:{
-        user: process.env.EMAIL,
-        pass: process.env.PASS
-    }
-});
+const resend = new Resend(process.env.RESEND_API_KEY);
 
-transporter.verify((error) => {
-    if(error){
-        console.log("No es posible conectarse a nodemailer", error);
-        return;
-    }else{
-        console.log("Conectado correctamente a nodemailer");
+async function enviarCorreo({ to, subject, text }) {
+    try {
+        const { data, error } = await resend.emails.send({
+            from: "STEMFY <onboarding@resend.dev>",
+            to: [to],
+            subject: subject,
+            text: text
+        });
+
+        if (error) {
+            console.error("Error enviando el correo:", error);
+            return null;
+        }
+
+        console.log("Correo enviado correctamente:", data.id);
+        return data;
+
+    } catch (error) {
+        console.error("Error conectando con Resend:", error);
+        return null;
     }
-});
+}
 
 
 // MIDELWARE ARCHIVOS : -------------------------------------------------------------------------------------------------------------------------------------------
@@ -243,7 +251,7 @@ function autenticado (req, res, next){
 // RUTAS POST : ----------------------------------------------------------------------------------------------------------------------------------------
 
 
-app.post("/registro", uploadPerfil.single("FotoPerfil"), (req, res) => {
+app.post("/registro", uploadPerfil.single("FotoPerfil"), async (req, res) => {
 
     const datos = req.body;
 
@@ -267,7 +275,7 @@ app.post("/registro", uploadPerfil.single("FotoPerfil"), (req, res) => {
         conexion.query(
             "INSERT INTO usuarios (nombre, email, password, foto, token_verification_hash, token_expiration) VALUES (?, ?, ?, ?, ?, ?)",
             [datos.usuario, datos.email, hash, foto, token_hash, expiracion],
-            (error, resultado) => {
+           async (error, resultado) => {
                 if(error){
 
                     if(error.code === "ER_DUP_ENTRY"){
@@ -278,15 +286,13 @@ app.post("/registro", uploadPerfil.single("FotoPerfil"), (req, res) => {
 
                     }
                 }
+                await enviarCorreo({
+                to: datos.email,
+                subject: "Verifica tu correo",
+                text: `Hola ${datos.usuario}, este es tu codigo de verificacion ${token}`
+               });
 
-                res.json(resultado);
-
-                transporter.sendMail({
-                    from: process.env.EMAIL,
-                    to: datos.email,
-                    subject: "Verifica tu correo",
-                    text: `Hola ${datos.usuario}, este es tu codigo de verificacion ${token}`
-                });
+              return res.json(resultado);
             }
         )
 
@@ -638,7 +644,7 @@ app.post("/like", autenticado, (req, res) => {
 });
 
 
-app.post("/colaboraciones", autenticado, (req, res) => {
+app.post("/colaboraciones", autenticado, async (req, res) => {
 
     const { publicacion_id, receptor_id } = req.body;
     const productor_id = req.session.usuarioID;
@@ -649,7 +655,7 @@ app.post("/colaboraciones", autenticado, (req, res) => {
     conexion.query(
         "INSERT INTO colaboraciones (publicacion_id, productor_id, fecha_limite, receptor_id) VALUES (?, ?, ?, ?)",
         [publicacion_id, productor_id, fecha_limite, receptor_id],
-        (error, resultado) => {
+       async (error, resultado) => {
 
             if (error) {
                 return res.status(500).json({
@@ -671,7 +677,7 @@ app.post("/colaboraciones", autenticado, (req, res) => {
                     ON colaboraciones.productor_id = productor.id
                 WHERE colaboraciones.id = ?`,
                 [colaboracionID],
-                (error, resultado) => {
+               async (error, resultado) => {
 
                     if (error) {
                         console.log("Error obteniendo los datos del correo:", error);
@@ -685,16 +691,11 @@ app.post("/colaboraciones", autenticado, (req, res) => {
                     const email_receptor = resultado[0].email_receptor;
                     const nombre_productor = resultado[0].nombre_productor;
 
-                    transporter.sendMail({
-                        from: process.env.EMAIL,
-                        to: email_receptor,
-                        subject: `${nombre_productor} ha comenzado una colaboración contigo`,
-                        text: "Revisa tu bandeja de Stemfy para obtener más detalles."
-                    }, (error) => {
-                        if (error) {
-                            console.log("Error enviando el correo:", error);
-                        }
-                    });
+                   await enviarCorreo({
+                   to: email_receptor,
+                   subject: `${nombre_productor} ha comenzado una colaboración contigo`,
+                   text: "Revisa tu bandeja de Stemfy para obtener más detalles."
+                });
 
                     res.json({
                         mensaje: "Colaboracion iniciada",
@@ -1204,8 +1205,8 @@ app.delete("/eliminar_publicacion/:id", autenticado, (req, res) => {
 });
 
 // PUERTO : ---------------------------------------------------------------------------------------------------------------------------------
+const PORT = process.env.PORT || 3000;
 
-
-app.listen(3000, '0.0.0.0', () => {
-    console.log("Server Running... Port/3000");
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server Running... Port/${PORT}`);
 });
