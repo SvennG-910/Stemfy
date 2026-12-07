@@ -66,7 +66,7 @@ function mostrarPerfil(usuario, publicaciones) {
     encabezado.className = "topbar";
     encabezado.innerHTML = `
         <a class="brand" href="looperman.html" aria-label="STEMFY, explorar">
-            <span class="brand-mark"><i class="fa-solid fa-wave-square" aria-hidden="true"></i></span>
+            <img src="./logo/logostemfy.png" class="logo_en_miperfil">
             <span>STEMFY</span>
         </a>
         <nav class="topbar-nav" aria-label="Navegación principal">
@@ -75,18 +75,8 @@ function mostrarPerfil(usuario, publicaciones) {
         </nav>`;
     lista.appendChild(encabezado);
 
-    const bienvenida = document.createElement("section");
-    bienvenida.className = "welcome";
-    const eyebrow = document.createElement("p");
-    eyebrow.className = "eyebrow";
-    eyebrow.textContent = "TU ESPACIO CREATIVO";
-    const title = document.createElement("h1");
-    title.textContent = "Mi perfil";
-    const subtitle = document.createElement("p");
-    subtitle.className = "welcome-copy";
-    subtitle.textContent = "Tu identidad y todo lo que has compartido con la comunidad, en un solo lugar.";
-    bienvenida.append(eyebrow, title, subtitle);
-    lista.appendChild(bienvenida);
+    const dashboard = document.createElement("div");
+    dashboard.className = "profile-dashboard";
 
     const card = document.createElement("section");
     card.className = "profile-card";
@@ -115,29 +105,61 @@ function mostrarPerfil(usuario, publicaciones) {
     email.className = "profile-email";
     email.innerHTML = '<i class="fa-regular fa-envelope" aria-hidden="true"></i>';
     email.append(document.createTextNode(` ${usuario.email || "Correo no disponible"}`));
+    const descriptionRow = document.createElement("div");
+    descriptionRow.className = "description-row";
     const description = document.createElement("p");
+    const about = document.createElement("section");
+    about.className = "profile-about";
+    about.setAttribute("aria-label", "Sobre mí");
+    const aboutTitle = document.createElement("h3");
+    aboutTitle.className = "profile-about-title";
+    aboutTitle.textContent = "Sobre mí";
     description.className = "profile-description";
-    description.textContent = usuario.descripcion || "Todavía no has añadido una descripción a tu perfil.";
+    description.textContent = usuario.descripcion || "subeme el sonido";
+    descriptionRow.append(description);
+    about.append(aboutTitle, descriptionRow);
+
+    const divider = document.createElement("div");
+    divider.className = "profile-divider";
+    divider.setAttribute("aria-hidden", "true");
+
+    const activity = document.createElement("div");
+    activity.className = "profile-activity";
+    const activityLabel = document.createElement("p");
+    activityLabel.className = "profile-activity-label";
+    activityLabel.textContent = "Actividad en STEMFY";
+    const activityValue = document.createElement("p");
+    activityValue.className = "profile-activity-value";
+    const projectCount = document.createElement("strong");
+    projectCount.textContent = String(publicaciones.length);
+    const projectLabel = document.createElement("span");
+    projectLabel.textContent = publicaciones.length === 1 ? "proyecto publicado" : "proyectos publicados";
+    activityValue.append(projectCount, projectLabel);
+    activity.append(activityLabel, activityValue);
+
     const BtnAñadirDescripcion = document.createElement("button");
-    BtnAñadirDescripcion.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-edit"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M7 7h-1a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-1" /><path d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415" /><path d="M16 5l3 3" /></svg>`;
-    BtnAñadirDescripcion.classList.add("btn_edit");
-    info.append(name, email, description, BtnAñadirDescripcion);
-    card.append(avatar, info);
-    lista.appendChild(card);
+    BtnAñadirDescripcion.type = "button";
+    BtnAñadirDescripcion.setAttribute("aria-label", "Modificar descripcion");
+    BtnAñadirDescripcion.setAttribute("data-tooltip", "Modificar descripcion");
+    BtnAñadirDescripcion.className = "btn_edit";
+    BtnAñadirDescripcion.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-pencil"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /><path d="M13.5 6.5l4 4" /></svg>`;
+    info.append(name, email);
+    card.append(avatar, info, divider, about, activity, BtnAñadirDescripcion);
+    dashboard.appendChild(card);
 
     BtnAñadirDescripcion.addEventListener("click", () => {
       const input_descripcion = document.createElement("input");
       const btn_editar = document.createElement("button");
+      input_descripcion.value = usuario.descripcion || "";
       btn_editar.textContent = "Guardar cambios";
 
-      info.append(input_descripcion, btn_editar);
+      descriptionRow.replaceChildren(input_descripcion, btn_editar);
 
       btn_editar.addEventListener("click", () => {
          const descripcion = input_descripcion.value.trim().toLowerCase();
 
          if(descripcion == ""){
-            input_descripcion.remove();
-            btn_editar.remove();
+            descriptionRow.replaceChildren(description);
             return;
          };
 
@@ -146,33 +168,37 @@ function mostrarPerfil(usuario, publicaciones) {
 
     })
 
+    const publicationsPanel = document.createElement("section");
+    publicationsPanel.className = "publications-panel";
     const sectionHeader = document.createElement("div");
     sectionHeader.className = "section-heading";
-    const sectionTitle = document.createElement("div");
-    sectionTitle.innerHTML = `
-        <p class="eyebrow">TU CATÁLOGO</p>
-        <h2><i class="fa-solid fa-music" aria-hidden="true"></i> Publicaciones</h2>`;
+    const sectionTitle = document.createElement("h2");
+    sectionTitle.textContent = "Publicaciones";
     const count = document.createElement("span");
     count.className = "count-badge";
     count.textContent = `${publicaciones.length} ${publicaciones.length === 1 ? "proyecto" : "proyectos"}`;
     sectionHeader.append(sectionTitle, count);
-    lista.appendChild(sectionHeader);
+    publicationsPanel.appendChild(sectionHeader);
 
     if (publicaciones.length === 0) {
         const empty = document.createElement("div");
         empty.className = "empty-state";
         empty.innerHTML = `
-            <span class="empty-icon"><i class="fa-solid fa-headphones-simple" aria-hidden="true"></i></span>
+            <span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h6.5a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-12.5a2 2 0 0 1-2-2Z"/><path d="M7.5 5.5v-1h5l1.5 1.5"/></svg></span>
             <h3>Aún no hay publicaciones</h3>
             <p>Cuando compartas tu primera maqueta, aparecerá aquí.</p>`;
-        lista.appendChild(empty);
+        publicationsPanel.appendChild(empty);
+        dashboard.appendChild(publicationsPanel);
+        lista.appendChild(dashboard);
         return;
     }
 
     const grid = document.createElement("div");
     grid.className = "publication-grid";
     publicaciones.forEach(publicacion => grid.appendChild(crearTarjeta(publicacion)));
-    lista.appendChild(grid);
+    publicationsPanel.appendChild(grid);
+    dashboard.appendChild(publicationsPanel);
+    lista.appendChild(dashboard);
 }
 
 async function EliminarPublicacion(id){
@@ -192,6 +218,7 @@ async function EliminarPublicacion(id){
     }
 
     console.log(response);
+    cargarPerfil();
 
 
 }
