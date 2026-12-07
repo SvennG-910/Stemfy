@@ -1,0 +1,150 @@
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+
+
+:root {
+    --fondo: #050505;
+    --panel: rgba(18, 18, 18, 0.96);
+    --acento: #7c5cff;
+    --acento-claro: #9b84ff;
+    --texto: #f4f4f4;
+    --texto-secundario: #b3b3b3;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    color: var(--texto);
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:
+        radial-gradient(circle at 15% 15%, rgba(124, 92, 255, 0.16), transparent 42%),
+        linear-gradient(180deg, #070707 0%, #0f0f11 55%, var(--fondo) 100%);
+}
+
+.container{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 24px;
+}
+
+.tarjeta{
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: min(100%, 440px);
+    padding: clamp(24px, 6vw, 36px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 20px;
+    background: var(--panel);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px);
+}
+
+.verify-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.info {
+    color: var(--texto-secundario);
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.verify-divider {
+    height: 1px;
+    width: 100%;
+    background: linear-gradient(90deg, transparent, var(--acento), transparent);
+    box-shadow: 0 0 10px rgba(124, 92, 255, 0.55);
+}
+
+.correo-field {
+    position: relative;
+}
+
+.correo-field > input {
+    background-color: #111;
+    color: var(--texto);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 14px 15px;
+    outline: none;
+    width: 100%;
+    font: inherit;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.correo-field > input::placeholder {
+    color: var(--texto-secundario);
+}
+
+.correo-label {
+    position: absolute;
+    top: 0;
+    left: 12px;
+    z-index: 1;
+    padding: 0 4px;
+    color: var(--acento-claro);
+    background: #121212;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(0) scale(0.96);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.correo-field.is-active .correo-label {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+}
+
+.tarjeta input:focus {
+    border-color: var(--acento);
+    box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16);
+}
+
+
+.codigo-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(7px, 2.5vw, 12px);
+    margin: 4px 0;
+}
+
+.codigo-container .codigo {
+    width: clamp(38px, 10vw, 46px);
+    height: 50px;
+    padding: 0;
+    box-sizing: border-box;
+
+    background: #111;
+    color: var(--texto);
+
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+
+    text-align: center;
+    font-size: 22px;
+    font-weight: bold;
+
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Cuando seleccionas un cuadrito */
+.codigo-container .codigo:focus {
+    border-color: var(--acento);
+    box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16);
+}
+

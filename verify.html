@@ -1,14 +1,43 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
+    <link rel="stylesheet" href="VerifyStyles.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Verificar</title>
 </head>
 <body>
-    <input type="email" placeholder="Introduce tu correo..." id="correo">
-    <input type="number" placeholder="Introduce el codigo..." id="codigo">
-    <button id="btn">Validar</button>
+<div class="container">
+
+    <div class="tarjeta">
+
+        <div class="verify-section">
+            <p class="info">Introduce tu correo electrónico para verificar tu cuenta</p>
+            <div class="correo-field">
+                <p class="correo-label">Correo electrónico</p>
+                <input type="email"
+                       placeholder="Introduce tu correo..."
+                       id="correo">
+            </div>
+        </div>
+
+        <div class="verify-divider" aria-hidden="true"></div>
+
+        <div class="verify-section">
+            <p class="info">Introduce los seis dígitos que hemos enviado a tu correo.</p>
+            <div class="codigo-container">
+                <input type="text" maxlength="1" inputmode="numeric" class="codigo">
+                <input type="text" maxlength="1" inputmode="numeric" class="codigo">
+                <input type="text" maxlength="1" inputmode="numeric" class="codigo">
+                <input type="text" maxlength="1" inputmode="numeric" class="codigo">
+                <input type="text" maxlength="1" inputmode="numeric" class="codigo">
+                <input type="text" maxlength="1" inputmode="numeric" class="codigo">
+            </div>
+        </div>
+
+    </div>
+
+</div>
 
     <script src="verify.js"></script>
 </body>
