@@ -499,6 +499,12 @@
             ValidarUser
         );
 
+        document.addEventListener("keydown", (e) => {
+            if(e.key === "Enter" && correo.value.trim() !== "" && contrasena.value.trim() !== ""){
+                ValidarUser();
+            }
+        })
+
         async function ValidarUser(){
 
             const email = correo.value.trim().toLowerCase();

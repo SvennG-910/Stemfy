@@ -2468,3 +2468,9 @@ color: #4ade80;
   }
 }
 
+
+.btn_block{
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+

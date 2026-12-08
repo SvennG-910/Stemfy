@@ -472,6 +472,10 @@ app.post("/LogOut", autenticado, (req, res) => {
     })
 });
 
+
+
+
+
 app.post("/puntuacion", autenticado, (req, res) => {
     const { puntuacion, id_usuario_receptor, publicacion_id } = req.body;
     const emisorID = Number(req.session.usuarioID);
@@ -793,6 +797,24 @@ app.post("/stems_enviados", autenticado, uploadStems.single("stems"), (req, res)
 
 
 // RUTAS GET : --------------------------------------------------
+
+
+app.get("/limite_publicaciones", autenticado, (req, res) => {
+
+    conexion.query(
+        "SELECT COUNT(*) AS total_publicaciones FROM publicaciones WHERE usuario_id = ?",
+        [req.session.usuarioID],
+        (error, resultado) => {
+            if(error){
+                return res.status(500).json({mensaje: "No es posible obtener el dato de cuantas canciones tiene el usuario publicadas"});
+            }
+
+            res.json(resultado);
+        }
+    )
+
+});
+
 
 app.get("/notificaciones", autenticado, (req, res) => {
     conexion.query(

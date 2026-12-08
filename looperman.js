@@ -17,8 +17,12 @@ const lista_notificaciones = document.getElementById("lista_notificaciones");
 const cerrar_notis = document.getElementById("cerrar_notis");
 const num_notis = document.getElementById("num_notis");
 
-const API_URL = "https://stemfy-production.up.railway.app";
+const API_URL = window.location.hostname === "localhost" || 
+window.location.hostname === "127.0.0.1" 
+? "http://127.0.0.1:3000"
+: "https://stemfy-production.up.railway.app";
 
+const API_CUANTAS_PUBLICACIONES_HAS_SUBIDO = `${API_URL}/limite_publicaciones`;
 const API_PUBLICACIONES = `${API_URL}/publicaciones`;
 const API_COLABORACIONES = `${API_URL}/colaboraciones`;
 const API_SESSION = `${API_URL}/session`;
@@ -33,6 +37,8 @@ const API_LEIDA = `${API_URL}/leida`;
 let UsuarioActivo;
 
 let colaboraciones;
+
+let limite_publicaciciones;
 
 // =====================================
 // EVENTOS
@@ -74,7 +80,26 @@ window.addEventListener("DOMContentLoaded", async () => {
 
 });
 
+document.addEventListener("DOMContentLoaded", ComprobarLimitePublicaciones);
 document.addEventListener("DOMContentLoaded", ComprobarNotificaciones);
+
+async function ComprobarLimitePublicaciones(){
+    const request = await fetch(API_CUANTAS_PUBLICACIONES_HAS_SUBIDO, {
+        method: "GET",
+        credentials: "include"
+    });
+
+    const response = await request.json();
+
+    if(!request.ok){
+        alert(response.mensaje);
+        return;
+    };
+
+    console.log(response, "Publicaciones subidas por mi");
+
+   limite_publicaciciones = response[0].total_publicaciones;
+}
 
 async function ComprobarNotificaciones() {
     const request = await fetch(API_NOTIFICACIONES, {
@@ -224,6 +249,21 @@ LogOut.addEventListener("click", log_out);
 // =====================================
 async function CargarTodo() {
 
+           if(limite_publicaciciones === 2){
+        btnStems.disabled = true;
+        btnStems.classList.add("btn_block");
+
+        btnStems.setAttribute("title", "Mejora tu plan");
+    }
+
+    btnStems.addEventListener("click", (e) => {
+        if(limite_publicaciciones <= 1){
+            return;
+        }else{
+            e.preventDefault();
+        }
+    })
+  
     const request = await fetch(API_PUBLICACIONES, {
         credentials: "include"
     });
