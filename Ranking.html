@@ -1,13 +1,36 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
+    <link rel="stylesheet" href="RankingStyles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ranking</title>
 </head>
 <body>
+    <main class="ranking-page">
+        <section class="ranking-card" aria-labelledby="ranking-title">
+            <header class="ranking-header">
+                <div>
+                    <p class="ranking-eyebrow">STEMFY</p>
+                    <h1 id="ranking-title">Ranking</h1>
+                </div>
+                <div class="ranking-trophy" aria-hidden="true">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+            </header>
 
-    <div class="tabla_ranking" id="tabla_ranking"></div>
+            <div class="ranking-table-wrap">
+                <table class="tabla_ranking">
+                    <tbody id="tabla_ranking">
+                        <tr class="loading-row">
+                            <td>Cargando ranking...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
 
     <script src="Ranking.js"></script>    
 </body>

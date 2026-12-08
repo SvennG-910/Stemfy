@@ -50,6 +50,34 @@ code.forEach((codigo, index) => {
 
 });
 
+//MIO : .......................
+
+code.forEach((codigo, index) => {
+    codigo.addEventListener("input", () => {
+        codigo.value = codigo.value.replace(/\D/g, "").slice(0, 1);
+
+        if(codigo.value !== "" && index < code.length - 1){
+            code[index + 1].focus();
+        }
+
+        const input_completo = Array.from(code).every(input=> input.value !== "");
+
+        if(input_completo && correo.value.trim() !== ""){
+            verificarAutomaticamente();
+        }
+    });
+
+      codigo.addEventListener("keydown", (e) => {
+            if(e.key === "Backspace" && codigo.value === "" && index > 0){
+
+                code[index - 1].focus();
+
+            }
+        })
+})
+
+//...............
+
 correo.addEventListener("input", () => {
 
     const input_completo = Array.from(code).every(input => input.value !== "");
