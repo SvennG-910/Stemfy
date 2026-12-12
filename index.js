@@ -1,6 +1,9 @@
 //VARIABLES GLOBALES : 
 
-const API_URL = "https://stemfy-production.up.railway.app";
+const API_URL = window.location.hostname === "localhost" ||
+window.location.hostname === "127.0.0.1"
+? "http://127.0.0.1:3000"
+: "https://stemfy-production.up.railway.app";
 
 const TextoTitulo = document.getElementById("titulo"),
       select = document.getElementById("genero"),

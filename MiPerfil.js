@@ -1,4 +1,7 @@
-const API_URL = "https://stemfy-production.up.railway.app";
+const API_URL = window.location.hostname === "localhost" ||
+window.location.hostname === "127.0.0.1"
+? "http://127.0.0.1:3000"
+:"https://stemfy-production.up.railway.app";
 const API_BASE = `${API_URL}`;
 const API_EDITAR_DESC = `${API_URL}/editar_descripcion`;
 const API_ELIMINAR_PUBLI = `${API_URL}/eliminar_publicacion`;

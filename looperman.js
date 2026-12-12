@@ -16,6 +16,7 @@ const panel_notificaciones = document.getElementById("panel_notificaciones");
 const lista_notificaciones = document.getElementById("lista_notificaciones");
 const cerrar_notis = document.getElementById("cerrar_notis");
 const num_notis = document.getElementById("num_notis");
+const search_controls = document.querySelector(".search-controls");
 
 const API_URL = window.location.hostname === "localhost" || 
 window.location.hostname === "127.0.0.1" 
@@ -236,6 +237,95 @@ function CerrarPanelNotificaciones() {
 }
 
 
+function MostrarPlanes(){
+            document.querySelector(".ventana_planes")?.remove();
+
+            const ventana_planes = document.createElement("div");
+            ventana_planes.classList.add("ventana_planes");
+            ventana_planes.setAttribute("role", "dialog");
+            ventana_planes.setAttribute("aria-modal", "true");
+            ventana_planes.setAttribute("aria-label", "Planes de STEMFY");
+
+            ventana_planes.innerHTML = `
+                <div class="planes-modal">
+                    <button class="planes-cerrar" type="button" aria-label="Cerrar planes">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                    <div class="planes-cabecera">
+                        <span class="planes-etiqueta"><i class="fa-solid fa-bolt"></i> Impulsa tu musica</span>
+                        <h2>Elige tu plan</h2>
+                        <p>Publica tus stems y haz crecer tu comunidad.</p>
+                    </div>
+                    <div class="planes-grid">
+                        <article class="tarjeta-plan plan_basico">
+                            <div class="plan-icono"><i class="fa-solid fa-seedling"></i></div>
+                            <h3>Emergente</h3>
+                            <p class="plan-descripcion">Ideal para comenzar</p>
+                            <div class="plan-precio"><strong>4,99 EUR</strong><span>/mes</span></div>
+                            <ul>
+                                <li><i class="fa-solid fa-check"></i> 2 publicaciones al mes</li>
+                                <li><i class="fa-solid fa-check"></i> Perfil de artista</li>
+                                <li><i class="fa-solid fa-check"></i> Descargas comunitarias</li>
+                            </ul>
+                            <button type="button" class="plan-boton">Elegir Emergente</button>
+                        </article>
+
+                        <article class="tarjeta-plan plan_avanzado plan-destacado">
+                            <span class="plan-popular">Mas popular</span>
+                            <div class="plan-icono"><i class="fa-solid fa-rocket"></i></div>
+                            <h3>Avanzado</h3>
+                            <p class="plan-descripcion">Para crecer a diario</p>
+                            <div class="plan-precio"><strong>7,99 EUR</strong><span>/mes</span></div>
+                            <ul>
+                                <li><i class="fa-solid fa-check"></i> 3 canciones al mes</li>
+                                <li><i class="fa-solid fa-check"></i> Perfil destacado</li>
+                                <li><i class="fa-solid fa-check"></i> Analiticas basicas</li>
+                            </ul>
+                            <button type="button" class="plan-boton">Elegir Avanzado</button>
+                        </article>
+
+                        <article class="tarjeta-plan plan_pro">
+                            <div class="plan-icono"><i class="fa-solid fa-crown"></i></div>
+                            <h3>Pro</h3>
+                            <p class="plan-descripcion">Sin limites para crear</p>
+                            <div class="plan-precio"><strong>12,99 EUR</strong><span>/mes</span></div>
+                            <ul>
+                                <li><i class="fa-solid fa-check"></i> 10 subidas al mes</li>
+                                <li><i class="fa-solid fa-check"></i> Posicion destacada</li>
+                                <li><i class="fa-solid fa-check"></i> Analiticas completas</li>
+                            </ul>
+                            <button type="button" class="plan-boton">Elegir Pro</button>
+                        </article>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(ventana_planes);
+            document.body.classList.add("planes-abierto");
+
+            let cerrarConEscape;
+
+            const cerrar = () => {
+                ventana_planes.remove();
+                document.body.classList.remove("planes-abierto");
+                if (cerrarConEscape) document.removeEventListener("keydown", cerrarConEscape);
+            };
+
+            ventana_planes.querySelector(".planes-cerrar").addEventListener("click", cerrar);
+            ventana_planes.addEventListener("click", (evento) => {
+                if (evento.target === ventana_planes) cerrar();
+            });
+
+            cerrarConEscape = (evento) => {
+                if (evento.key === "Escape") {
+                    cerrar();
+                    document.removeEventListener("keydown", cerrarConEscape);
+                }
+            };
+            document.addEventListener("keydown", cerrarConEscape);
+}
+
+
 BuscarUser.addEventListener("input", BuscarUsuario);
 select.addEventListener("change", FiltrarGenero);
 
@@ -249,10 +339,12 @@ LogOut.addEventListener("click", log_out);
 // =====================================
 async function CargarTodo() {
 
+    // LIMITE DE PUBLICACIONES POR MES : -------------------------------------
+
            if(limite_publicaciciones === 2){
         btnStems.disabled = true;
         btnStems.classList.add("btn_block");
-
+        btnStems.setAttribute("aria-label", "STEMS bloqueado. Mejora tu plan");
         btnStems.setAttribute("title", "Mejora tu plan");
     }
 
@@ -261,8 +353,12 @@ async function CargarTodo() {
             return;
         }else{
             e.preventDefault();
+
+            MostrarPlanes();
         }
     })
+
+    // ----------------------------------------------------------------------
   
     const request = await fetch(API_PUBLICACIONES, {
         credentials: "include"

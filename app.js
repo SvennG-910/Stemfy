@@ -114,28 +114,33 @@ app.use("/stems", express.static(carpetasArchivos.stems));
 app.use("/stemsenviados", express.static(carpetasArchivos.stemsenviados));
 
 
-const conexion = mysql.createConnection({
+const conexion = mysql.createPool({
 
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME
+    database: process.env.DB_NAME,
+
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+    enableKeepAlive: true
 
 });
 
+conexion.getConnection((error, connection) => {
 
-conexion.connect((error) => {
+    if (error) {
 
-    if(error){
+        console.error("Error de conexión MySQL:", error);
+        return;
 
-    console.error("Error de conexión MySQL:", error);
-
-    return;
-
-}
+    }
 
     console.log("Conexion establecida a la base de datos...");
+
+    connection.release();
 
 });
 
